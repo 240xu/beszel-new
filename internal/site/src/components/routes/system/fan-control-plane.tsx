@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro"
-import { AlertTriangleIcon, ChevronDownIcon, GaugeIcon, ThermometerIcon } from "lucide-react"
+import { AlertTriangleIcon, GaugeIcon, ThermometerIcon } from "lucide-react"
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"

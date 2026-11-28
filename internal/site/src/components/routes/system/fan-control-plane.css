@@ -854,7 +854,7 @@
  * ========================================================================== */
 
 .fcp {
-	--fcp-card-h: 21.5rem; /* 344px, shared with the Extended metrics card */
+	--fcp-card-h: var(--panel-card-h, 21.5rem); /* 344px, shared with the Extended metrics card */
 	--fc-plot-h: 6.5rem; /* was clamp(13rem, 10rem + 8vw, 19rem) */
 	--fc-curve-stroke: 2px;
 	--fc-band-fill: color-mix(in srgb, var(--fcp-signal) 12%, transparent);

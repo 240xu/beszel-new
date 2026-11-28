@@ -1,8 +1,6 @@
 import { t } from "@lingui/core/macro"
-import { ChevronRightIcon } from "lucide-react"
 import { memo, useState, type ReactNode } from "react"
 import ChartTimeSelect from "@/components/charts/chart-time-select"
-import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
@@ -22,7 +20,9 @@ import {
 	type StaticLabelKey,
 } from "@/lib/plus-metrics"
 import type { ChartData } from "@/types"
-import { ChartCard } from "./chart-card"
+import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
+import "./plus-extended-card.css"
 
 /** Translated labels for the rows whose key names a fixed term. `row.key` is the
  *  only discriminator a row needs: rows keyed by a device name — a zone, an
@@ -533,10 +533,11 @@ const PlusSheet = memo(function PlusSheet({
 
 export default PlusSheet
 
-/** The rows the collapsed card shows, in the order the eye should read them: the
- *  applied duty as the lead, then the hottest thermal zone, NVMe wear and WiFi
- *  signal as the three vitals. A host that reports none of those falls back to
- *  the first section that does have data. */
+/** The rows the collapsed card shows, in the order the eye should read them.
+ *  Heat leads: a host that is too hot is the thing an operator opens this page
+ *  to find, and the fan's duty is the answer to that question rather than the
+ *  question itself. The three vitals under it are the second-order checks —
+ *  what the fan is doing, how worn the disk is, how good the link is. */
 function cardHeadline(records: ChartData["systemStats"], nowSeconds: number): MetricRow[] {
 	const fan = fanRows(records, nowSeconds)
 	const zones = dptfRows(records)
@@ -547,9 +548,9 @@ function cardHeadline(records: ChartData["systemStats"], nowSeconds: number): Me
 	const push = (row: MetricRow | null) => {
 		if (row && !rows.some((candidate) => candidate.key === row.key)) rows.push(row)
 	}
-	push(fan.find((row) => row.key === "fan.ec76_pct") ?? hot ?? null)
 	push(hot)
-	push(nvme.find((row) => row.key === "nvme.percentage_used_pct") ?? null)
+	push(fan.find((row) => row.key === "fan.ec76_pct") ?? null)
+	push(nvme.find((row) => row.key === "nvme.temperature_c") ?? null)
 	push(wifi.find((row) => row.key === "wifi.signal_dbm") ?? null)
 	if (rows.length === 0) return previewRows(records, nowSeconds)
 	for (const row of previewRows(records, nowSeconds)) {
@@ -563,6 +564,53 @@ function cardHeadline(records: ChartData["systemStats"], nowSeconds: number): Me
  *  sheet. Three fill the band under the lead; a fourth would turn a summary into
  *  a grid and compete with the reading that matters most. */
 const PREVIEW_LIMIT = 3
+
+/** `"55.0 °C"` → `["55.0", "°C"]`, `"38%"` → `["38", "%"]`, `"—"` → `["—", ""]`.
+ *  The hero sets the number at 44px and the unit at 18px, and a row value sets
+ *  the unit one step down too, so the split has to survive whatever `plus-metrics`
+ *  produced — including the unknown marker, which has no number and no unit. */
+function splitUnit(value: string): [string, string] {
+	const match = /^([+-]?[\d.,]+)\s*(.*)$/.exec(value)
+	if (!match) return [value, ""]
+	return [match[1], match[2].trim()]
+}
+
+/** How full a row's bar should be. Only three shapes reach this card — a
+ *  temperature, a percentage and a signal strength — so the scale is chosen by
+ *  the unit, not guessed from the number's magnitude. A value the formatter
+ *  could not read returns null and the row draws no bar rather than an empty
+ *  one that would read as zero. */
+function fractionOf(value: string): number | null {
+	const [number, unit] = splitUnit(value)
+	const n = Number.parseFloat(number)
+	if (!Number.isFinite(n)) return null
+	if (unit.startsWith("°C")) return Math.min(1, Math.max(0, n / 100))
+	if (unit === "%") return Math.min(1, Math.max(0, n / 100))
+	if (unit === "dBm") return Math.min(1, Math.max(0, (n + 100) / 70))
+	return null
+}
+
+/** Verdict for one reading, against the same thresholds the drawer prints: 70 °C
+ *  is where a package starts eating the fan curve's trim, 80 °C is where the
+ *  curve has nothing left to give. Anything that is not a temperature has no
+ *  threshold here, and saying "ok" about it would be a claim the card cannot
+ *  back, so it stays quiet. */
+function toneOf(value: string): "ok" | "warm" | "hot" {
+	const [number, unit] = splitUnit(value)
+	const n = Number.parseFloat(number)
+	if (!Number.isFinite(n) || !unit.startsWith("°C")) return "ok"
+	if (n >= 80) return "hot"
+	if (n >= 70) return "warm"
+	return "ok"
+}
+
+/** The chip's words. A dot alone would be a colour a colour-blind operator cannot
+ *  read, so the tone is always spelled out next to it. */
+function toneText(tone: "ok" | "warm" | "hot"): string {
+	if (tone === "hot") return t`Over threshold`
+	if (tone === "warm") return t`Warm`
+	return t`All normal`
+}
 
 export function PlusChart({ chartData, grid }: { chartData: ChartData; grid: boolean }) {
 	const [open, setOpen] = useState(false)
@@ -578,67 +626,95 @@ export function PlusChart({ chartData, grid }: { chartData: ChartData; grid: boo
 	const labelFor = (row: MetricRow): string => LABELS[row.key as StaticLabelKey] ?? row.label
 	const [lead, ...rest] = rows
 	const shown = rest.slice(0, PREVIEW_LIMIT)
-	const hidden = rest.length - shown.length
-	const cols = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3"][shown.length] ?? "grid-cols-3"
+	const [leadNumber, leadUnit] = splitUnit(lead?.value ?? "")
+	const leadTone = lead ? toneOf(lead.value) : "ok"
+	// The hero's second line answers "how much headroom is left", which is the
+	// question the number alone does not: 55 °C means nothing without the 80 °C
+	// it is being compared to. For a lead that is not a temperature there is no
+	// threshold to name, and the line falls back to what the card is.
+	const leadTemp = Number.parseFloat(splitUnit(lead?.value ?? "")[0])
+	const hasTemp = Number.isFinite(leadTemp) && (leadUnit.startsWith("°C") ?? false)
+	const headroom = hasTemp ? Math.max(0, Math.round(80 - leadTemp)) : 0
 
 	return (
-		<ChartCard
-			grid={grid}
-			autoHeight
-			title={t`Extended metrics`}
-			description={t`Thermal zones, per core frequency, NVMe health, WiFi and fan`}
-		>
-			<div className="flex flex-col gap-3">
-				{lead && (
-					<div className="min-w-0">
-						<div className="truncate text-xs text-muted-foreground" title={labelFor(lead)}>
-							{labelFor(lead)}
-						</div>
-						<div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-							<span className="font-mono text-4xl leading-none tracking-tight tabular-nums text-foreground">
-								{lead.value}
-							</span>
-							{lead.notes?.map((note) => (
-								<span key={note.kind} className="text-xs text-muted-foreground">
-									{noteText(note)}
-								</span>
-							))}
-						</div>
-					</div>
-				)}
-				{shown.length > 0 && (
-					<dl className={`grid divide-x divide-border/60 border-y border-border/60 py-2.5 ${cols}`}>
-						{shown.map((row) => (
-							<div key={row.key} className="min-w-0 px-3 first:ps-0 last:pe-0">
-								<dt className="truncate text-[0.6875rem] text-muted-foreground" title={labelFor(row)}>
-									{labelFor(row)}
-								</dt>
-								<dd
-									className="mt-0.5 truncate font-mono text-base leading-tight tabular-nums text-foreground"
-									title={row.value}
-								>
-									{row.value}
-								</dd>
-							</div>
-						))}
-					</dl>
-				)}
-				<div className="mt-auto flex flex-wrap items-center gap-2">
-					{hidden > 0 && <p className="text-xs text-muted-foreground">{t`${hidden} more in Extended metrics`}</p>}
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						className="ms-auto h-10 shrink-0 gap-1.5 text-xs"
-						data-testid="open-extended-metrics"
-						onClick={() => setOpen(true)}
+		<Card className={cn("pxc col-span-full min-w-0 p-3 sm:p-4", !grid && "col-span-full")} data-testid="extended-metrics-card">
+			<header className="pxc-head">
+				<span className="pxc-kicker">{t`Extended metrics`}</span>
+				<span className="pxc-chip" data-tone={leadTone} data-testid="extended-tone">
+					{toneText(leadTone)}
+				</span>
+				<button
+					type="button"
+					className="pxc-details"
+					data-testid="open-extended-metrics"
+					onClick={() => setOpen(true)}
+				>
+					{t`Details`}
+				</button>
+			</header>
+
+			{lead && (
+				<div className="pxc-hero">
+					<span className="pxc-hero-label" title={labelFor(lead)}>
+						{labelFor(lead)}
+					</span>
+					<span
+						className="pxc-hero-num"
+						role="group"
+						aria-label={`${labelFor(lead)} ${lead.value}`}
+						title={lead.value}
 					>
-						{t`Extended metrics`}
-						<ChevronRightIcon className="size-3.5" aria-hidden="true" />
-					</Button>
+						<b aria-hidden="true">{leadNumber}</b>
+						{leadUnit && (
+							<span className="pxc-unit" aria-hidden="true">
+								{leadUnit}
+							</span>
+						)}
+					</span>
+					<span className="pxc-hero-note">
+						{hasTemp
+							? t`below 80 °C · ${headroom} °C of headroom`
+							: lead.notes?.map((note) => noteText(note)).join(" · ") ||
+								t`read from the latest snapshot`}
+					</span>
 				</div>
+			)}
+
+			<div className="pxc-subhead">
+				<span>{t`Other readings`}</span>
+				<span>{t`${shown.length} shown · the rest by group`}</span>
 			</div>
+
+			<ul className="pxc-rows">
+				{shown.map((row) => {
+					const fraction = fractionOf(row.value)
+					const tone = toneOf(row.value)
+					const [, unit] = splitUnit(row.value)
+					const [number] = splitUnit(row.value)
+					return (
+						<li key={row.key} className="pxc-row" data-tone={tone}>
+							<span className="pxc-row-key" title={labelFor(row)}>
+								{labelFor(row)}
+							</span>
+							<span
+								className="pxc-row-bar"
+								aria-hidden="true"
+								data-fraction={fraction ?? "none"}
+							>
+								{fraction !== null && <i style={{ "--v": `${Math.round(fraction * 100)}%` } as React.CSSProperties} />}
+							</span>
+							<span className="pxc-row-val" title={row.value}>
+								{number}
+								{unit && <span className="pxc-unit">{unit}</span>}
+							</span>
+						</li>
+					)
+				})}
+			</ul>
+
+			<p className="pxc-foot">{t`Heat first; the full set sits in the drawer by group`}</p>
+
 			<PlusSheet chartData={chartData} open={open} onOpenChange={setOpen} />
-		</ChartCard>
+		</Card>
 	)
 }

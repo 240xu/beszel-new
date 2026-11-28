@@ -10,6 +10,10 @@
 @custom-variant safari (@supports (hanging-punctuation: first) and (-webkit-appearance: none));
 
 :root {
+	/* One compact card height, shared by the fan and Extended metrics panels so
+	   the pair reads as a row. Both cards spend it the same way: a hero reading,
+	   a short band under it, and one control pinned at the bottom. */
+	--panel-card-h: 21.5rem;
 	--background: hsl(220 14% 97.5%);
 	--foreground: hsl(220 20% 11%);
 	--card: hsl(0 0% 100%);

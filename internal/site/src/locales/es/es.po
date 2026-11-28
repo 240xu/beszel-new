@@ -41,6 +41,11 @@ msgstr "{0} de {1} fila(s) seleccionada(s)."
 msgid "{0} selected"
 msgstr "{0} seleccionados"
 
+#. placeholder {0}: shown.length
+#: src/components/routes/system/plus-sheet.tsx
+msgid "{0} shown · the rest by group"
+msgstr ""
+
 #. placeholder {0}: curve.l0
 #. placeholder {1}: curve.l5
 #. placeholder {2}: curve.e
@@ -106,8 +111,8 @@ msgid "{diskName} I/O"
 msgstr "E/S de {diskName}"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "{hidden} more in Extended metrics"
-msgstr "{hidden} más en Métricas ampliadas"
+#~ msgid "{hidden} more in Extended metrics"
+#~ msgstr "{hidden} más en Métricas ampliadas"
 
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "{numFailed, plural, one {# failed service} other {# failed services}}"
@@ -298,6 +303,10 @@ msgstr "Todos los contenedores"
 msgid "All Interfaces"
 msgstr ""
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "All normal"
+msgstr ""
+
 #: src/components/alerts/alerts-sheet.tsx
 #: src/components/command-palette.tsx
 #: src/components/routes/home.tsx
@@ -347,13 +356,13 @@ msgstr ""
 msgid "Automatic copy requires a secure context."
 msgstr "La copia automática requiere un contexto seguro."
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "Disponible"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "Disponible"
 
@@ -463,6 +472,10 @@ msgstr "Antes"
 #: src/components/active-alerts.tsx
 msgid "Below {0}{1} in last {2, plural, one {# minute} other {# minutes}}"
 msgstr "Por debajo de {0}{1} en el último {2, plural, one {# minuto} other {# minutos}}"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "below 80 °C · {headroom} °C of headroom"
+msgstr ""
 
 #: src/components/login/auth-form.tsx
 msgid "Beszel supports OpenID Connect and many OAuth2 authentication providers."
@@ -656,6 +669,10 @@ msgstr "Haz clic en un pool para ver los detalles de los vdev y los conjuntos de
 #: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "Haz clic para copiar"
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Close"
+msgstr ""
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
@@ -1013,6 +1030,7 @@ msgid "Detail"
 msgstr "Detalle"
 
 #: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Details"
 msgstr ""
 
@@ -1322,7 +1340,6 @@ msgstr "Exporta la configuración actual de sus sistemas."
 
 #: src/components/routes/system/plus-sheet.tsx
 #: src/components/routes/system/plus-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
 msgid "Extended metrics"
 msgstr ""
 
@@ -1452,6 +1469,10 @@ msgstr "Curva del ventilador: reposo {0}%, hasta {2} grados {1}%, desde {4} grad
 #. placeholder {4}: curve.emerg
 #: src/components/routes/system/fan-control-plane.tsx
 msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {tempC} degrees, fan power {duty} percent."
+msgstr ""
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Fan details"
 msgstr ""
 
 #: src/components/routes/system/fan-target-panel.tsx
@@ -1630,6 +1651,10 @@ msgstr "Monitorización de Heartbeat"
 #: src/components/routes/settings/heartbeat.tsx
 msgid "Heartbeat sent successfully"
 msgstr "Latido enviado con éxito"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Heat first; the full set sits in the drawer by group"
+msgstr ""
 
 #: src/components/logs-display.tsx
 msgid "Hide timestamps"
@@ -2210,9 +2235,17 @@ msgstr ""
 msgid "Other"
 msgstr "Otro"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Other readings"
+msgstr ""
+
 #. placeholder {0}: formatSpan(note.seconds)
 #: src/components/routes/system/plus-sheet.tsx
 msgid "over {0}"
+msgstr ""
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Over threshold"
 msgstr ""
 
 #: src/components/alerts/alerts-sheet.tsx
@@ -2507,6 +2540,10 @@ msgstr "Lectura"
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Read errors"
 msgstr "Errores de lectura"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "read from the latest snapshot"
+msgstr ""
 
 #: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/fan-target-panel.tsx
@@ -3193,6 +3230,10 @@ msgstr ""
 msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume. Only one controller may own the fan."
 msgstr ""
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "The eleven firmware steps, the single write path, the live sample and the twenty-two curve fields."
+msgstr ""
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The fan control device refused the write."
 msgstr ""
@@ -3338,8 +3379,8 @@ msgid "Thermal Zones"
 msgstr ""
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Thermal zones, per core frequency, NVMe health, WiFi and fan"
-msgstr ""
+#~ msgid "Thermal zones, per core frequency, NVMe health, WiFi and fan"
+#~ msgstr ""
 
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "This action cannot be undone. This will permanently delete all current records for {name} from the database."
@@ -3697,6 +3738,10 @@ msgstr "¿Quieres ayudar a mejorar nuestras traducciones? Consulta <0>Crowdin</0
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Wants"
 msgstr "Desea"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Warm"
+msgstr ""
 
 #: src/components/routes/settings/general.tsx
 msgid "Warning (%)"

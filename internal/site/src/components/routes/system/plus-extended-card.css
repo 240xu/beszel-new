@@ -1,0 +1,256 @@
+/* The Extended metrics card, redrawn to the same brief as the fan card: one
+ * reading owns the eye, everything else is a band under it, and the card is
+ * exactly as tall as its neighbour so the pair reads as one row instead of two
+ * panels of different weights.
+ *
+ * Height comes from --panel-card-h in index.css. That token is shared with
+ * .fcp on purpose: change it once and both cards move together. Everything
+ * inside is sized against the same 344px so a longer label cannot push the
+ * footer out of the frame.
+ */
+
+.pxc {
+	display: flex;
+	flex-direction: column;
+	height: var(--panel-card-h);
+	min-height: var(--panel-card-h);
+	padding: 0.875rem 1rem 0.75rem;
+	gap: 0.5rem;
+}
+
+.pxc-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.5rem;
+}
+
+.pxc-kicker {
+	flex: none;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--foreground);
+}
+
+/* Three chips, one meaning: a dot carries the verdict, the words carry the
+ * scope. Colour alone never states a status here. */
+.pxc-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	font-size: 0.6875rem;
+	line-height: 1.4;
+	white-space: nowrap;
+	color: var(--muted-foreground);
+	background: var(--muted);
+}
+
+.pxc-chip::before {
+	content: "";
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 999px;
+	background: currentColor;
+	opacity: 0.85;
+}
+
+.pxc-chip[data-tone="ok"] {
+	color: hsl(150 55% 30%);
+	border-color: color-mix(in srgb, hsl(150 55% 40%) 35%, var(--border));
+}
+
+.pxc-chip[data-tone="warm"] {
+	color: hsl(28 80% 38%);
+	border-color: color-mix(in srgb, hsl(28 85% 50%) 40%, var(--border));
+}
+
+.pxc-chip[data-tone="hot"] {
+	color: var(--destructive);
+	border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));
+}
+
+.pxc-details {
+	flex: none;
+	margin-inline-start: auto;
+	height: 1.75rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+	background: transparent;
+	font-size: 0.75rem;
+	line-height: 1;
+	color: var(--muted-foreground);
+	cursor: pointer;
+}
+
+.pxc-details:hover {
+	color: var(--foreground);
+	background: var(--muted);
+}
+
+.pxc-details:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
+/* The hero. One number, set at the size the fan card uses for its duty so the
+ * two cards carry the same optical weight. */
+.pxc-hero {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-height: 0;
+}
+
+.pxc-hero-label {
+	font-size: 0.75rem;
+	line-height: 1.2;
+	color: var(--muted-foreground);
+}
+
+.pxc-hero-num {
+	display: flex;
+	align-items: baseline;
+	gap: 0.25rem;
+	font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+	font-size: 2.75rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--foreground);
+}
+
+.pxc-hero-num > .pxc-unit {
+	font-size: 1.125rem;
+	font-weight: 500;
+	color: var(--muted-foreground);
+}
+
+.pxc-hero-note {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: 0.6875rem;
+	line-height: 1.3;
+	color: var(--muted-foreground);
+}
+
+.pxc-hero-note::before {
+	content: "";
+	flex: none;
+	width: 0.3125rem;
+	height: 0.3125rem;
+	border-radius: 999px;
+	background: currentColor;
+	opacity: 0.6;
+}
+
+.pxc-subhead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--border);
+	font-size: 0.6875rem;
+	color: var(--muted-foreground);
+}
+
+.pxc-subhead > span:first-child {
+	font-weight: 600;
+	color: var(--foreground);
+	opacity: 0.75;
+}
+
+/* Label, bar, value — in that order on every row, so the eye can compare the
+ * three bars without re-reading the labels to find the scale. */
+.pxc-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3125rem;
+	min-height: 0;
+}
+
+.pxc-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 3.5rem auto;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.75rem;
+	line-height: 1.3;
+}
+
+.pxc-row-key {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--muted-foreground);
+}
+
+.pxc-row-bar {
+	position: relative;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--muted);
+	overflow: hidden;
+}
+
+.pxc-row-bar > i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: var(--v, 0%);
+	border-radius: 999px;
+	background: var(--foreground);
+	opacity: 0.55;
+}
+
+.pxc-row[data-tone="warm"] .pxc-row-bar > i {
+	background: hsl(28 85% 50%);
+	opacity: 0.8;
+}
+
+.pxc-row[data-tone="hot"] .pxc-row-bar > i {
+	background: var(--destructive);
+	opacity: 0.85;
+}
+
+.pxc-row-val {
+	font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+	font-size: 0.8125rem;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	color: var(--foreground);
+	white-space: nowrap;
+}
+
+.pxc-row-val > .pxc-unit {
+	font-size: 0.6875rem;
+	color: var(--muted-foreground);
+}
+
+/* Pushed to the bottom edge by the flex column: the footer is the card's only
+ * static sentence, so it sits where the eye expects a caption. */
+.pxc-foot {
+	margin-top: auto;
+	padding-top: 0.375rem;
+	border-top: 1px solid var(--border);
+	font-size: 0.6875rem;
+	line-height: 1.3;
+	color: var(--muted-foreground);
+}
+
+/* The board stacks the two cards on narrow screens; a fixed height there would
+ * crop a card whose rows wrapped, so let it breathe. */
+@media (max-width: 640px) {
+	.pxc {
+		height: auto;
+		min-height: 0;
+	}
+}

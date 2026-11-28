@@ -10,7 +10,11 @@ import { STATIC_LABEL_KEYS } from "@/lib/plus-metrics"
  *  every render. Only a source read can see the difference from this side of the macro. */
 const SHEET = "../components/routes/system/plus-sheet.tsx"
 
+const CSS = "../components/routes/system/plus-extended-card.css"
+
 const read = async () => readFileSync(fileURLToPath(new URL(SHEET, import.meta.url)), "utf8")
+
+const readCss = async () => readFileSync(fileURLToPath(new URL(CSS, import.meta.url)), "utf8")
 
 const occurrences = (source: string, pattern: RegExp) =>
 	source
@@ -87,9 +91,16 @@ test("the collapsed card leads with one reading and caps the rest", async () => 
 	expect(occurrences(card, /const PREVIEW_LIMIT = 3/)).not.toEqual([])
 	expect(occurrences(card, /const \[lead, \.\.\.rest\] = rows/)).not.toEqual([])
 	expect(occurrences(card, /rest\.slice\(0, PREVIEW_LIMIT\)/)).not.toEqual([])
-	expect(occurrences(card, /more in Extended metrics/)).not.toEqual([])
-	// The lead reading must be visibly the lead, not another body-size cell.
-	expect(occurrences(card, /text-4xl/)).not.toEqual([])
+	expect(occurrences(card, /Heat first; the full set sits in the drawer by group/)).not.toEqual([])
+	// The lead reading must be visibly the lead, not another body-size cell. Its
+	// size lives in the stylesheet now: the card is a fixed-height flex column, so
+	// an inline text-4xl would have had to fight the frame it sits in.
+	const css = await readCss()
+	expect(occurrences(card, /className="pxc-hero-num"/)).not.toEqual([])
+	expect(css).toMatch(/\.pxc-hero-num\s*\{[^}]*font-size:\s*2\.75rem/)
+	// And it is the same 2.75rem the fan card's duty hero uses, so the two cards
+	// beside each other carry one optical weight rather than two.
+	expect(css).toMatch(/height:\s*var\(--panel-card-h\)/)
 	// One controlled sheet: the card owns the state, the corner icon and the
 	// labelled CTA both open the same instance, and there is no second trigger.
 	expect(occurrences(card, /data-testid="open-extended-metrics"/)).not.toEqual([])

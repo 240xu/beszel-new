@@ -41,6 +41,11 @@ msgstr "已選取 {1} 個項目中的 {0} 個"
 msgid "{0} selected"
 msgstr "已選取 {0} 個"
 
+#. placeholder {0}: shown.length
+#: src/components/routes/system/plus-sheet.tsx
+msgid "{0} shown · the rest by group"
+msgstr ""
+
 #. placeholder {0}: curve.l0
 #. placeholder {1}: curve.l5
 #. placeholder {2}: curve.e
@@ -106,8 +111,8 @@ msgid "{diskName} I/O"
 msgstr "{diskName} I/O"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "{hidden} more in Extended metrics"
-msgstr "另有 {hidden} 项在扩展指标中"
+#~ msgid "{hidden} more in Extended metrics"
+#~ msgstr "另有 {hidden} 项在扩展指标中"
 
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "{numFailed, plural, one {# failed service} other {# failed services}}"
@@ -298,6 +303,10 @@ msgstr "所有容器"
 msgid "All Interfaces"
 msgstr "全部网络接口"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "All normal"
+msgstr ""
+
 #: src/components/alerts/alerts-sheet.tsx
 #: src/components/command-palette.tsx
 #: src/components/routes/home.tsx
@@ -347,13 +356,13 @@ msgstr "自动"
 msgid "Automatic copy requires a secure context."
 msgstr "只有在受保護的環境（HTTPS）才能自動複製。"
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "可用"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "可用"
 
@@ -463,6 +472,10 @@ msgstr "之前"
 #: src/components/active-alerts.tsx
 msgid "Below {0}{1} in last {2, plural, one {# minute} other {# minutes}}"
 msgstr "在過去的{2, plural, one {# 分鐘} other {# 分鐘}}中低於{0}{1}"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "below 80 °C · {headroom} °C of headroom"
+msgstr ""
 
 #: src/components/login/auth-form.tsx
 msgid "Beszel supports OpenID Connect and many OAuth2 authentication providers."
@@ -656,6 +669,10 @@ msgstr "點選儲存池以檢視 vdev 和資料集詳細資訊。"
 #: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "點擊複製"
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Close"
+msgstr ""
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
@@ -1013,6 +1030,7 @@ msgid "Detail"
 msgstr "詳細資訊"
 
 #: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Details"
 msgstr "详情"
 
@@ -1322,7 +1340,6 @@ msgstr "匯出您現在的系統設定。"
 
 #: src/components/routes/system/plus-sheet.tsx
 #: src/components/routes/system/plus-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
 msgid "Extended metrics"
 msgstr "扩展指标"
 
@@ -1453,6 +1470,10 @@ msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。当�
 #: src/components/routes/system/fan-control-plane.tsx
 msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {tempC} degrees, fan power {duty} percent."
 msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。当前 {tempC} 度，风力 {duty}%。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Fan details"
+msgstr ""
 
 #: src/components/routes/system/fan-target-panel.tsx
 msgid "Fan ownership"
@@ -1630,6 +1651,10 @@ msgstr "Heartbeat 監控"
 #: src/components/routes/settings/heartbeat.tsx
 msgid "Heartbeat sent successfully"
 msgstr "Heartbeat 發送成功"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Heat first; the full set sits in the drawer by group"
+msgstr ""
 
 #: src/components/logs-display.tsx
 msgid "Hide timestamps"
@@ -2210,10 +2235,18 @@ msgstr "系统"
 msgid "Other"
 msgstr "其他"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Other readings"
+msgstr ""
+
 #. placeholder {0}: formatSpan(note.seconds)
 #: src/components/routes/system/plus-sheet.tsx
 msgid "over {0}"
 msgstr "超过 {0}"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Over threshold"
+msgstr ""
 
 #: src/components/alerts/alerts-sheet.tsx
 msgid "Overwrite existing alerts"
@@ -2507,6 +2540,10 @@ msgstr "讀取"
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Read errors"
 msgstr "讀取錯誤"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "read from the latest snapshot"
+msgstr ""
 
 #: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/fan-target-panel.tsx
@@ -3193,6 +3230,10 @@ msgstr "动态控制器正在停止，阶梯曲线及其每日时段定时器正
 msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume. Only one controller may own the fan."
 msgstr "动态控制器将被停止，阶梯曲线及其每日时段定时器会恢复。同一时间只允许一个控制器拥有风扇。"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "The eleven firmware steps, the single write path, the live sample and the twenty-two curve fields."
+msgstr ""
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The fan control device refused the write."
 msgstr "风扇控制设备拒绝了本次写入。"
@@ -3338,8 +3379,8 @@ msgid "Thermal Zones"
 msgstr "温度区域"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Thermal zones, per core frequency, NVMe health, WiFi and fan"
-msgstr "温度区域、逐核心频率、NVMe 健康状态、WiFi 与风扇"
+#~ msgid "Thermal zones, per core frequency, NVMe health, WiFi and fan"
+#~ msgstr "温度区域、逐核心频率、NVMe 健康状态、WiFi 与风扇"
 
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "This action cannot be undone. This will permanently delete all current records for {name} from the database."
@@ -3697,6 +3738,10 @@ msgstr "想幫助我們改善翻譯嗎？查看<0>Crowdin</0>以取得更多詳�
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Wants"
 msgstr "可選依賴"
+
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Warm"
+msgstr ""
 
 #: src/components/routes/settings/general.tsx
 msgid "Warning (%)"

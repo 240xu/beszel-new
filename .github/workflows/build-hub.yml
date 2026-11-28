@@ -8,7 +8,7 @@ name: build-hub
 on:
   workflow_dispatch:
   push:
-    branches: [beszel-new]
+    branches: [beszel-new, "ci/**"]
     paths:
       - "internal/site/**"
       - "internal/**/*.go"

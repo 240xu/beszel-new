@@ -2,10 +2,17 @@ import { describe, expect, test } from "bun:test"
 import type { FanCurve, FanState } from "@/types"
 import { FAN_REJECT_CODES, type FanRejectCode, readFanRefusal } from "@/lib/plus-refusals"
 import {
+	centerOf,
 	confirmed,
 	curveAxis,
 	curveBands,
+	curveDutyTicks,
+	curveEnvelope,
+	curveEnvelopeMath,
+	curveNextEdge,
 	curvePath,
+	curveTicks,
+	curveTransitions,
 	curveX,
 	operatingPoint,
 	curveWrite,
@@ -20,6 +27,10 @@ import {
 	issueFanWrite,
 	levelWrite,
 	modeWrite,
+	safeCurveDomain,
+	thinTicks,
+	tickGap,
+	trimDuty,
 	type CurveSaveResult,
 	type FanWrite,
 	type FanWriteSettled,
@@ -721,5 +732,580 @@ describe("operating point", () => {
 			const expected = ((tempC - axis.minC) / (axis.maxC - axis.minC)) * 100
 			expect(curveX(curve, tempC)).toBeCloseTo(expected, 10)
 		}
+	})
+})
+
+// The plot is hand-drawn SVG, so the rulers are the only thing that tells a
+// reader which temperature a band edge sits at and which duty a tread is.
+// These pin the two properties that make a ruler honest: it names positions
+// the curve can actually take, and it covers the whole plotted axis.
+describe("axis rulers", () => {
+	const curve: FanCurve = {
+		idle: 45,
+		l0: 25,
+		t1: 55,
+		l1: 30,
+		t2: 65,
+		l2: 40,
+		t3: 72,
+		l3: 50,
+		t4: 80,
+		l4: 60,
+		t5: 88,
+		l5: 70,
+		emerg: 95,
+		e: 100,
+		emerg_rel: 90,
+		cap: 100,
+		trim: 0,
+		gain: 0,
+		hyst: 2,
+		dwell: 5,
+		dead: 3,
+		iv: 10,
+	}
+
+	test("temperature ticks are sorted, unique, and inside the axis", () => {
+		const { minC, maxC } = curveAxis(curve)
+		const ticks = curveTicks(curve)
+		expect(ticks.length).toBeGreaterThan(1)
+		expect([...ticks].sort((a, b) => a - b)).toEqual(ticks)
+		expect(new Set(ticks).size).toBe(ticks.length)
+		for (const t of ticks) {
+			expect(t).toBeGreaterThanOrEqual(minC)
+			expect(t).toBeLessThanOrEqual(maxC)
+		}
+		// Every band edge the curve can switch at is named by the ruler.
+		for (const edge of [curve.idle, curve.t1, curve.t2, curve.t3, curve.t4, curve.t5, curve.emerg]) {
+			expect(ticks).toContain(Math.round(edge))
+		}
+	})
+
+	test("temperature ticks span the axis, so neither end is unlabelled", () => {
+		const { minC, maxC } = curveAxis(curve)
+		const ticks = curveTicks(curve)
+		expect(ticks[0]).toBe(Math.round(minC))
+		expect(ticks[ticks.length - 1]).toBe(Math.round(maxC))
+	})
+
+	test("duty ticks name only duties the curve can actually hold", () => {
+		const ticks = curveDutyTicks(curve)
+		const reachable = new Set([curve.l0, curve.l1, curve.l2, curve.l3, curve.l4, curve.l5, curve.e])
+		expect(ticks.length).toBeGreaterThan(0)
+		for (const duty of ticks) expect(reachable.has(duty)).toBe(true)
+		// Sorted, and no duplicates even when bands share a duty (a flat curve).
+		expect([...ticks].sort((a, b) => a - b)).toEqual(ticks)
+		expect(new Set(ticks).size).toBe(ticks.length)
+	})
+
+	test("a flat curve collapses to one duty tick instead of repeating it", () => {
+		const flat: FanCurve = { ...curve, l0: 40, l1: 40, l2: 40, l3: 40, l4: 40, l5: 40, e: 100 }
+		expect(curveDutyTicks(flat)).toEqual([40, 100])
+	})
+
+	test("duty ticks stay inside the drawable 0..100 box", () => {
+		for (const duty of curveDutyTicks(curve)) {
+			expect(duty).toBeGreaterThanOrEqual(0)
+			expect(duty).toBeLessThanOrEqual(100)
+		}
+	})
+})
+
+// pfand.sh does not drive the step that WantFor returns. It overlays a
+// continuous proportional term:
+//   w    = clamp((T - center_of(base)) * GAIN, -TRIM, +TRIM)
+//   duty = clamp(base + w, 25, CAP)
+// and in the emergency branch writes E verbatim with trim = 0. The exports below
+// give the panel that control surface instead of a bare staircase. They are kept
+// here, beside the WantFor mirror, so a change to one cannot drift from the other.
+describe("the control law the daemon actually runs", () => {
+	const curve: FanCurve = {
+		idle: 45, l0: 25, t1: 55, l1: 30, t2: 65, l2: 40, t3: 72, l3: 50,
+		t4: 80, l4: 60, t5: 88, l5: 70, emerg: 95, e: 100,
+		emerg_rel: 90, cap: 70, trim: 6, gain: 1, hyst: 2, dwell: 5, dead: 3, iv: 10,
+	}
+
+	/** A wholly flat curve: every skeleton duty AND the emergency duty are equal. */
+	const flat = (over: Partial<FanCurve> = {}): FanCurve => ({
+		...curve, l0: 40, l1: 40, l2: 40, l3: 40, l4: 40, l5: 40, e: 40, ...over,
+	})
+
+	/** Every field the maths reads, set to NaN: an unreadable wire value. */
+	const unreadable: FanCurve = {
+		...curve,
+		idle: Number.NaN, t1: Number.NaN, t2: Number.NaN, t3: Number.NaN,
+		t4: Number.NaN, t5: Number.NaN, emerg: Number.NaN, e: Number.NaN,
+		l0: Number.NaN, l1: Number.NaN, l2: Number.NaN, l3: Number.NaN,
+		l4: Number.NaN, l5: Number.NaN, trim: Number.NaN, gain: Number.NaN,
+		cap: Number.NaN,
+	}
+
+	const numbersIn = (path: string): number[] => (path.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
+	const noNaN = (path: string) => {
+		expect(path).not.toContain("NaN")
+		expect(path).not.toContain("Infinity")
+		for (const n of numbersIn(path)) expect(Number.isFinite(n)).toBe(true)
+	}
+
+	describe("centerOf mirrors the shell's duty-keyed table", () => {
+		test("L0 centres on IDLE; each later band on the midpoint of its two edges", () => {
+			// pfand's `$(( (a+b)/2 ))` truncates, so (45+55)/2 = 50 and (72+80)/2 = 76.
+			expect(centerOf(curve, 25)).toBe(45)
+			expect(centerOf(curve, 30)).toBe(50)
+			expect(centerOf(curve, 40)).toBe(60)
+			expect(centerOf(curve, 50)).toBe(68)
+			expect(centerOf(curve, 60)).toBe(76)
+			expect(centerOf(curve, 70)).toBe(84)
+		})
+
+		test("an odd-length band still uses integer (truncated) division", () => {
+			const odd: FanCurve = { ...curve, t2: 66 }
+			expect(centerOf(odd, 40)).toBe(Math.floor((55 + 66) / 2))
+		})
+
+		test("a duty no L names falls through to EMERG, as the shell does", () => {
+			expect(centerOf(curve, 100)).toBe(curve.emerg)
+			expect(centerOf(curve, 37)).toBe(curve.emerg)
+		})
+
+		test("the table is keyed on the DUTY and first match wins, not the band index", () => {
+			// A flat curve has six identical duties; center_of resolves every base
+			// to L0's centre (IDLE), never each band's own midpoint. Getting this
+			// wrong invents six different trim references the daemon never uses.
+			const f = flat()
+			expect(centerOf(f, 40)).toBe(f.idle)
+		})
+
+		test("an unreadable ladder still returns a finite centre", () => {
+			expect(Number.isFinite(centerOf(unreadable, 40))).toBe(true)
+		})
+	})
+
+	describe("trimDuty is the proportional term with the daemon's clamps", () => {
+		test("mid-band with a positive offset raises the base by GAIN per degree", () => {
+			// 62C, base 40 (band 55..65, centre 60): w = (62-60)*1 = +2.
+			expect(trimDuty(curve, 62, 40)).toBe(42)
+			expect(trimDuty(curve, 58, 40)).toBe(38)
+			expect(trimDuty(curve, 60, 40)).toBe(40)
+		})
+
+		test("the proportional term is clamped to +/-TRIM", () => {
+			// Centre 60, TRIM 6: beyond 66C / below 54C the duty stops changing.
+			expect(trimDuty(curve, 80, 40)).toBe(46)
+			expect(trimDuty(curve, 40, 40)).toBe(34)
+		})
+
+		test("apply() floors the duty at 25, so a cold low band cannot stop the fan", () => {
+			// base 25, centre 45, at 30C: w = -6 (clamped), 25-6 = 19 -> 25.
+			expect(trimDuty(curve, 30, 25)).toBe(25)
+		})
+
+		test("apply() ceilings the duty at CAP", () => {
+			// CAP=70 here; base 70 with +6 would be 76 but is clamped to 70.
+			expect(trimDuty(curve, 95, 70)).toBe(70)
+		})
+
+		test("GAIN=0 or TRIM=0 contributes nothing, so the duty is the skeleton", () => {
+			for (const over of [{ gain: 0 }, { trim: 0 }, { gain: 0, trim: 0 }]) {
+				expect(trimDuty({ ...curve, ...over }, 62, 40)).toBe(40)
+			}
+		})
+
+		test("the emergency duty is written verbatim, bypassing the CAP clamp", () => {
+			// pfand sets trim=0 and writes E straight to the register. CAP=70 < E=100
+			// is the normal, validated shape; clamping E to CAP here would draw a
+			// chart that says emergency cooling is weaker than the daily ceiling.
+			expect(trimDuty(curve, 96, 100)).toBe(100)
+			expect(trimDuty(curve, 96, 100)).toBeGreaterThan(curve.cap)
+		})
+
+		test("negative / zero / NaN config fields are sanitised, never emitted", () => {
+			const bad: FanCurve = { ...curve, trim: -5, gain: -3, cap: -10 }
+			expect(Number.isFinite(trimDuty(bad, 62, 40))).toBe(true)
+			expect(trimDuty(bad, 62, 40)).toBeGreaterThanOrEqual(0)
+			expect(trimDuty(bad, 62, 40)).toBeLessThanOrEqual(100)
+			expect(Number.isFinite(trimDuty(unreadable, Number.NaN, Number.NaN))).toBe(true)
+			expect(trimDuty(unreadable, Number.NaN, Number.NaN)).toBeGreaterThanOrEqual(0)
+		})
+	})
+
+	describe("curveEnvelopeMath: the control surface", () => {
+		test("it uses the very same domain as curveAxis, so the overlay lines up", () => {
+			// For every finite (valid) curve the hardened domain must be identical,
+			// not merely close: a one-degree shift would put a ramp between the
+			// wrong two band rules.
+			expect(safeCurveDomain(curve)).toEqual(curveAxis(curve))
+			expect(curveEnvelopeMath(curve, curveAxis(curve)).domain).toEqual(curveAxis(curve))
+		})
+
+		test("samples are ordered, finite, and duplicated at the band edges", () => {
+			const math = curveEnvelopeMath(curve, curveAxis(curve))
+			const temps = math.samples.map((s) => s.tempC)
+			expect([...temps].sort((a, b) => a - b)).toEqual(temps)
+			for (const s of math.samples) {
+				for (const v of [s.tempC, s.base, s.centerC, s.trim, s.duty, s.lower, s.upper]) {
+					expect(Number.isFinite(v)).toBe(true)
+				}
+				expect(s.lower).toBeLessThanOrEqual(s.duty)
+				expect(s.duty).toBeLessThanOrEqual(s.upper)
+				expect(s.upper).toBeGreaterThanOrEqual(s.base)
+				expect(s.lower).toBeLessThanOrEqual(s.base)
+			}
+			// Every interior edge carries two samples with DIFFERENT bases: that is
+			// the vertical riser of the skeleton, expressed as data.
+			for (const edge of [curve.t1, curve.t2, curve.t3, curve.t4, curve.t5]) {
+				const at = math.samples.filter((s) => s.tempC === edge)
+				expect(at.length).toBe(2)
+				expect(at[0].base).not.toBe(at[1].base)
+			}
+		})
+
+		test("the +/-TRIM band is exactly 2*TRIM wide where neither clamp bites", () => {
+			const band = curveEnvelopeMath(curve, curveAxis(curve)).samples.find(
+				(s) => s.bandIndex === 2 && !s.emergency
+			)
+			expect(band).toBeDefined()
+			expect(band!.upper - band!.lower).toBe(2 * curve.trim)
+		})
+
+		test("the emergency plateau has zero width and trim 0", () => {
+			const top = curveEnvelopeMath(curve, curveAxis(curve)).samples.filter((s) => s.emergency)
+			expect(top.length).toBeGreaterThan(0)
+			for (const s of top) {
+				expect(s.emergency).toBe(true)
+				expect(s.trim).toBe(0)
+				expect(s.upper).toBe(s.lower)
+				expect(s.duty).toBe(curve.e)
+				expect(s.bandIndex).toBe(6)
+			}
+		})
+
+		test("flat is reported when TRIM=0 or GAIN=0, and the band collapses", () => {
+			for (const over of [{ trim: 0 }, { gain: 0 }]) {
+				const math = curveEnvelopeMath({ ...curve, ...over }, curveAxis(curve))
+				expect(math.flat).toBe(true)
+				for (const s of math.samples) expect(s.upper).toBe(s.lower)
+			}
+			expect(curveEnvelopeMath(curve, curveAxis(curve)).flat).toBe(false)
+		})
+
+		test("a wholly flat curve still yields a finite, ordered, connected surface", () => {
+			const f = flat({ trim: 6, gain: 1 })
+			const math = curveEnvelopeMath(f, curveAxis(f))
+			expect(math.samples.length).toBeGreaterThan(1)
+			for (const s of math.samples) {
+				expect(Number.isFinite(s.duty)).toBe(true)
+				expect(s.duty).toBeGreaterThanOrEqual(0)
+				expect(s.duty).toBeLessThanOrEqual(100)
+			}
+			// The step skeleton is a horizontal line, but the trim still gives the
+			// flat duty a band to breathe in: the picture is no longer a bare line.
+			expect(math.flat).toBe(false)
+		})
+
+		test("emerg <= t5 (a refused curve) cannot produce NaN or out-of-box paths", () => {
+			const deg: FanCurve = { ...curve, t5: 95, emerg: 90, emerg_rel: 85 }
+			const env = curveEnvelope(deg)
+			for (const path of [env.area, env.upper, env.lower, env.delivered]) noNaN(path)
+			for (const n of numbersIn(env.delivered)) {
+				expect(n).toBeGreaterThanOrEqual(0)
+				expect(n).toBeLessThanOrEqual(100)
+			}
+		})
+
+		test("a completely unreadable (all-NaN) curve stays drawable and finite", () => {
+			const env = curveEnvelope(unreadable)
+			for (const path of [env.area, env.upper, env.lower, env.delivered]) noNaN(path)
+			expect(env.math.samples.length).toBeGreaterThan(0)
+			expect(Number.isFinite(env.math.domain.minC)).toBe(true)
+			expect(env.math.domain.maxC).toBeGreaterThan(env.math.domain.minC)
+			expect(Number.isFinite(env.math.trim)).toBe(true)
+			expect(Number.isFinite(env.math.gain)).toBe(true)
+			expect(Number.isFinite(env.math.cap)).toBe(true)
+		})
+
+		test("negative and zero config values are clamped to the daemon's ranges", () => {
+			const neg: FanCurve = { ...curve, trim: -5, gain: -3, cap: -10 }
+			const math = curveEnvelopeMath(neg, curveAxis(neg))
+			expect(math.trim).toBe(0)
+			expect(math.gain).toBe(0)
+			expect(math.cap).toBeGreaterThanOrEqual(25)
+			expect(math.flat).toBe(true)
+			const zero: FanCurve = { ...curve, trim: 0, gain: 0, cap: 0 }
+			const zeroMath = curveEnvelopeMath(zero, curveAxis(zero))
+			expect(zeroMath.flat).toBe(true)
+			for (const s of zeroMath.samples) expect(Number.isFinite(s.duty)).toBe(true)
+		})
+	})
+
+	describe("curveEnvelope: ready-to-draw SVG paths", () => {
+		const envelope = () => curveEnvelope(curve)
+		/** The duty at each point of an `M x y L x y` polyline (y is inverted). The
+		 *  regex keeps the command letter, so x is [1] and y is [2]. */
+		const dutiesOf = (path: string) =>
+			(path.match(/[ML][^ML]*/g) ?? []).map((token) => 100 - Number(token.trim().split(/\s+/)[2]))
+
+		test("every path is finite and stays inside the normalised 0..100 box", () => {
+			const env = envelope()
+			for (const path of [env.area, env.upper, env.lower, env.delivered, env.skeleton]) {
+				noNaN(path)
+				for (const n of numbersIn(path)) {
+					expect(n).toBeGreaterThanOrEqual(0)
+					expect(n).toBeLessThanOrEqual(100)
+				}
+			}
+		})
+
+		test("the skeleton member IS curvePath, in one call, so the two cannot disagree", () => {
+			expect(envelope().skeleton).toBe(curvePath(curve))
+			expect(envelope().skeleton).toContain("H")
+		})
+
+		test("area is a single closed polygon: M, then L only, ending in Z", () => {
+			const area = envelope().area
+			expect(area.startsWith("M ")).toBe(true)
+			expect(area.endsWith(" Z")).toBe(true)
+			expect(new Set(area.match(/[A-Z]/g) ?? [])).toEqual(new Set(["M", "L", "Z"]))
+			// Upper edge forward + lower edge back = twice the sample count.
+			expect((area.match(/L /g) ?? []).length).toBe(2 * envelope().math.samples.length - 1)
+		})
+
+		test("the three strokes are open polylines with exactly one point per sample", () => {
+			const env = envelope()
+			for (const path of [env.upper, env.lower, env.delivered]) {
+				expect(path.startsWith("M ")).toBe(true)
+				expect(path).not.toContain("Z")
+				expect((path.match(/[ML]/g) ?? []).length).toBe(env.math.samples.length)
+			}
+		})
+
+		test("upper is never below lower at any sample, and delivered sits between", () => {
+			const { math } = envelope()
+			for (const s of math.samples) {
+				expect(s.upper).toBeGreaterThanOrEqual(s.lower)
+				expect(s.duty).toBeGreaterThanOrEqual(s.lower)
+				expect(s.duty).toBeLessThanOrEqual(s.upper)
+			}
+		})
+
+		test("with TRIM=0 the band is empty and delivered coincides with the skeleton's duties", () => {
+			const env = curveEnvelope({ ...curve, trim: 0 })
+			expect(env.flat).toBe(true)
+			expect(env.area).toBe("")
+			// Both still describe the same step heights (y is inverted: 100 - duty).
+			const skeletonY = (curvePath(curve).match(/[MHV][^MHV]*/g) ?? [])
+				.filter((token) => token[0] === "M" || token[0] === "V")
+				.map((token) => 100 - Number(token.slice(1).trim().split(/\s+/).pop()))
+			expect(dutiesOf(env.delivered)).toContain(curve.l0)
+			expect(skeletonY).toContain(curve.l0)
+		})
+
+		test("a flat curve is still a drawable picture rather than a single bare line", () => {
+			const env = curveEnvelope(flat({ trim: 6, gain: 1 }))
+			expect(env.flat).toBe(false)
+			expect(env.area).not.toBe("")
+			noNaN(env.area)
+			// The delivered line really varies with temperature: the controller is
+			// not frozen even though its skeleton is a horizontal line.
+			const duties = dutiesOf(env.delivered)
+			expect(new Set(duties).size).toBeGreaterThan(1)
+		})
+
+		test("emergency samples sit at E, above CAP, with no trim", () => {
+			const math = envelope().math
+			const top = math.samples.filter((s) => s.emergency)
+			expect(top.length).toBeGreaterThan(0)
+			for (const s of top) expect(s.duty).toBe(curve.e)
+			expect(curve.e).toBeGreaterThan(curve.cap)
+		})
+	})
+
+	describe("curveTransitions and curveNextEdge: the real step positions", () => {
+		test("the first degree of each duty is the edge + 1, not the NEXT band's edge", () => {
+			const transitions = curveTransitions(curve)
+			const starts = transitions.filter((t) => !t.emergency).map((t) => t.atC)
+			expect(starts).toEqual([41, 46, 56, 66, 73, 81])
+			expect(transitions.map((t) => t.duty)).toEqual([25, 30, 40, 50, 60, 70, 100, 100])
+		})
+
+		test("the E plateau starts above T5 and the latch edge is its own marker", () => {
+			const transitions = curveTransitions(curve)
+			const plateau = transitions.find((t) => t.emergency && !t.latch)
+			const latch = transitions.find((t) => t.latch)
+			expect(plateau?.atC).toBe(curve.t5 + 1)
+			expect(latch?.atC).toBe(curve.emerg)
+			expect(latch?.emergency).toBe(true)
+			expect(latch?.atC).toBeGreaterThan(plateau!.atC)
+		})
+
+		test("emerg <= t5 collapses the plateau onto the emergency edge", () => {
+			const deg: FanCurve = { ...curve, t5: 95, emerg: 90 }
+			const transitions = curveTransitions(deg)
+			const plateau = transitions.find((t) => t.emergency)
+			expect(plateau?.atC).toBe(deg.emerg)
+			expect(transitions.filter((t) => t.latch)).toHaveLength(0)
+		})
+
+		test("curveNextEdge names the degree the duty actually changes at", () => {
+			// 62C sits in the band ending at 65: the jump to 50% is at 66C.
+			expect(curveNextEdge(curve, 62)).toEqual({ atC: 66, duty: 50 })
+			// On the edge itself, WantFor is inclusive, so the jump is still ahead.
+			expect(curveNextEdge(curve, 65)).toEqual({ atC: 66, duty: 50 })
+			// Above T5 the emergency duty already applies: nothing left to jump to.
+			expect(curveNextEdge(curve, 90)).toBeNull()
+			expect(curveNextEdge(curve, 120)).toBeNull()
+		})
+
+		test("operatingPoint exposes the corrected jump while keeping the old fields", () => {
+			const point = operatingPoint(curve, 62)!
+			expect(point.nextAtC).toBe(66)
+			expect(point.nextActualDutyPct).toBe(50)
+			// Backward compatibility: the old (misleading) values are unchanged.
+			expect(point.nextEdgeC).toBe(73)
+			expect(point.nextDutyPct).toBe(50)
+			expect(point.nextAtC).toBeLessThan(point.nextEdgeC!)
+			// The delivered duty reflects the trim, not just the skeleton.
+			expect(point.deliveredPct).toBe(trimDuty(curve, 62, point.dutyPct))
+			expect(point.deliveredPct).not.toBe(point.dutyPct)
+		})
+
+		test("the last band's old nextEdgeC points past the axis, the corrected one does not", () => {
+			// curveBands merges the whole tail into one band ending at maxC, so the
+			// legacy field claims a jump past the right frame. The corrected one
+			// names the real fall-through at T5 + 1.
+			const { maxC } = curveAxis(curve)
+			const point = operatingPoint(curve, 87)!
+			const legacy = operatingPoint({ ...curve, trim: 0, gain: 0 }, 87)!
+			expect(legacy.nextEdgeC).toBeGreaterThan(maxC)
+			expect(point.nextAtC).toBe(curve.t5 + 1)
+			expect(point.nextActualDutyPct).toBe(curve.e)
+		})
+
+		test("an unreadable temperature yields no next edge and no operating point", () => {
+			expect(curveNextEdge(curve, Number.NaN)).toBeNull()
+			expect(operatingPoint(curve, Number.NaN)).toBeNull()
+			expect(curveNextEdge(unreadable, Number.NaN)).toBeNull()
+		})
+
+		test("transitions of an all-NaN curve are ordered and finite", () => {
+			const transitions = curveTransitions(unreadable)
+			expect(transitions.length).toBeGreaterThan(0)
+			const ats = transitions.map((t) => t.atC)
+			expect([...ats].sort((a, b) => a - b)).toEqual(ats)
+			for (const t of transitions) {
+				expect(Number.isFinite(t.atC)).toBe(true)
+				expect(Number.isFinite(t.duty)).toBe(true)
+			}
+		})
+	})
+
+	describe("rulers: flat curves, overlaps, and malformed values", () => {
+		test("a fully flat curve gets a readable ruler bracketed by 0 and 100", () => {
+			const ticks = curveDutyTicks(flat())
+			expect(ticks).toEqual([0, 40, 100])
+			// Not a single bare number floating in an unlabelled box.
+			expect(ticks.length).toBeGreaterThan(1)
+			expect(ticks[0]).toBe(0)
+			expect(ticks[ticks.length - 1]).toBe(100)
+			expect(ticks).toContain(40)
+		})
+
+		test("a flat curve with trim still has a readable, thinnable ruler", () => {
+			const ticks = curveDutyTicks(flat({ trim: 6, gain: 1 }))
+			expect(new Set(ticks).size).toBe(ticks.length)
+			expect([...ticks].sort((a, b) => a - b)).toEqual(ticks)
+			for (const duty of ticks) expect(duty).toBeLessThanOrEqual(100)
+		})
+
+		test("includeTrim names duties between the skeleton steps", () => {
+			const bare = curveDutyTicks(curve)
+			const withTrim = curveDutyTicks(curve, { includeTrim: true })
+			expect(withTrim.length).toBeGreaterThan(bare.length)
+			// 34 and 46 are the trim bounds of the 40% band; reachable by the daemon.
+			expect(withTrim).toContain(34)
+			expect(withTrim).toContain(46)
+			for (const duty of withTrim) {
+				expect(duty).toBeGreaterThanOrEqual(0)
+				expect(duty).toBeLessThanOrEqual(100)
+			}
+		})
+
+		test("the bare call is unchanged: only deduplicated skeleton duties", () => {
+			expect(curveDutyTicks(curve)).toEqual([25, 30, 40, 50, 60, 70, 100])
+		})
+
+		test("minDutyGap thins overlapping labels and always keeps the top duty", () => {
+			const thinned = curveDutyTicks(curve, { minDutyGap: 20 })
+			expect(thinned[thinned.length - 1]).toBe(curve.e)
+			expect(thinned.length).toBeLessThan(curveDutyTicks(curve).length)
+			for (let i = 1; i < thinned.length; i++) {
+				expect(thinned[i] - thinned[i - 1]).toBeGreaterThanOrEqual(20)
+			}
+		})
+
+		test("minTempGap thins the horizontal ruler and keeps both axis ends", () => {
+			const bare = curveTicks(curve)
+			const thinned = curveTicks(curve, { minTempGap: 15 })
+			expect(thinned.length).toBeLessThan(bare.length)
+			expect(thinned[thinned.length - 1]).toBe(bare[bare.length - 1])
+			for (let i = 1; i < thinned.length; i++) {
+				expect(thinned[i] - thinned[i - 1]).toBeGreaterThanOrEqual(15)
+			}
+		})
+
+		test("tickGap derives gaps from plot geometry without dividing by zero", () => {
+			expect(tickGap({})).toEqual({ tempGap: 0, dutyGap: 0 })
+			const g = tickGap({ widthPx: 200, heightPx: 100 }, 58)
+			expect(g.tempGap).toBeCloseTo((28 / 200) * 58, 3)
+			expect(g.dutyGap).toBeCloseTo((28 / 100) * 100, 3)
+			// An explicit minimum wins over the geometry-derived one.
+			expect(tickGap({ widthPx: 9999, minTempGap: 12 }, 58).tempGap).toBe(12)
+			expect(tickGap({ widthPx: 0, heightPx: 0 }).tempGap).toBe(0)
+			expect(tickGap({ widthPx: Number.NaN }).tempGap).toBe(0)
+		})
+
+		test("widthPx / heightPx de-overlap the rulers automatically", () => {
+			const temp = curveTicks(curve, { widthPx: 120 })
+			expect(temp.length).toBeLessThanOrEqual(curveTicks(curve).length)
+			const duty = curveDutyTicks(curve, { heightPx: 40 })
+			expect(duty.length).toBeLessThanOrEqual(curveDutyTicks(curve).length)
+			expect(duty[duty.length - 1]).toBe(curve.e)
+		})
+
+		test("thinTicks is a stable, gap-preserving, top-anchored filter", () => {
+			expect(thinTicks([25, 30, 40, 50, 60, 70, 100], 0)).toEqual([25, 30, 40, 50, 60, 70, 100])
+			const thinned = thinTicks([25, 30, 40, 50, 60, 70, 100], 20)
+			expect(thinned[thinned.length - 1]).toBe(100)
+			for (let i = 1; i < thinned.length; i++) {
+				expect(thinned[i] - thinned[i - 1]).toBeGreaterThanOrEqual(20)
+			}
+			expect(thinTicks([40, 40, 40], 0)).toEqual([40])
+			expect(thinTicks([Number.NaN, 30, 30, Number.POSITIVE_INFINITY], 0)).toEqual([30])
+			expect(thinTicks([], 10)).toEqual([])
+			expect(thinTicks([25, 30], Number.NaN)).toEqual([25, 30])
+		})
+
+		test("non-finite and out-of-range duties are dropped, not sorted into the ruler", () => {
+			const bad: FanCurve = { ...curve, l2: Number.NaN, l3: -20, l4: 150, e: 100 }
+			const ticks = curveDutyTicks(bad)
+			expect(ticks.every((d) => Number.isFinite(d))).toBe(true)
+			for (const duty of ticks) {
+				expect(duty).toBeGreaterThanOrEqual(0)
+				expect(duty).toBeLessThanOrEqual(100)
+			}
+			expect(ticks).not.toContain(-20)
+			expect(ticks).not.toContain(150)
+		})
+
+		test("an all-NaN curve yields an empty, finite ruler rather than NaN labels", () => {
+			const ticks = curveDutyTicks(unreadable)
+			expect(ticks).toEqual([])
+			expect(curveTicks(unreadable)).toEqual([])
+		})
+
+		test("curveDutyTicks with includeTrim on an all-NaN curve stays finite", () => {
+			const ticks = curveDutyTicks(unreadable, { includeTrim: true, minDutyGap: 10 })
+			expect(ticks.every(Number.isFinite)).toBe(true)
+		})
 	})
 })

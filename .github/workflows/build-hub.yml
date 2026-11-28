@@ -1,0 +1,73 @@
+name: build-hub
+
+# The hub binary embeds internal/site/dist, so a UI change needs a Go rebuild
+# even when no Go source moved. This lane exists for exactly that: build the
+# site, embed it, and hand back one runnable binary — the local box cannot reach
+# the module proxy reliably enough to do it there.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [beszel-new]
+    paths:
+      - "internal/site/**"
+      - "internal/**/*.go"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/build-hub.yml"
+
+concurrency:
+  group: build-hub-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install site dependencies
+        run: bun install --cwd ./internal/site
+
+      - name: Build site
+        run: bun run --cwd ./internal/site build
+
+      # dist must exist before go build: it is the directory the hub embeds.
+      - name: Verify the site bundle is embedded
+        run: |
+          test -f internal/site/dist/index.html || { echo "site build produced no dist"; exit 1; }
+          ls -la internal/site/dist/assets | head -5
+
+      - name: Build hub
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p out
+          go build -trimpath -ldflags "-s -w" -o out/beszel-hub ./internal/cmd/hub
+          ls -lh out/beszel-hub
+          go version -m out/beszel-hub | head -3
+
+      - name: Smoke test the binary
+        run: |
+          ./out/beszel-hub --help 2>&1 | head -20 || true
+          file out/beszel-hub
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beszel-hub
+          path: out/beszel-hub
+          retention-days: 14

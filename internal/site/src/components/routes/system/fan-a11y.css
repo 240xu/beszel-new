@@ -1,0 +1,277 @@
+/* Accessibility fixes for the fan panel that CSS can carry on its own.
+   Everything here is scoped to the fan tab (or to elements unambiguously
+   unique to it), so no other route changes appearance.
+
+   The other half of the a11y findings -- SVG <title>/aria-hidden on tick
+   rulers, aria-pressed semantics, dialog focus management, slider value text
+   -- needs JSX. See internal/site/src/lib/plus-i18n-audit.md for that list.
+   This file deliberately does not try to fake those with CSS. */
+
+/* ---------------------------------------------------------------------------
+   Scope
+   ---------------------------------------------------------------------------
+   The fan tab's root is `div.col-span-full.grid.min-w-0.gap-4`. It is the only
+   such element in the app. The plot's <figure> (the only <figure> containing an
+   svg[role="img"]) is the second anchor. Both are stable against the class
+   strings the component currently uses, and neither needs a new JSX attribute.
+   --------------------------------------------------------------------------- */
+
+:root {
+	/* WCAG 2.2 SC 1.4.11 wants 3:1 against adjacent colours for a focus
+	   indicator. The global `outline-ring/50` token measures 1.82:1 on the
+	   light card, and the Tailwind `focus-visible:ring-ring` on the primitives
+	   measures 3.61:1 at full opacity but is drawn as a 2px ring immediately
+	   adjacent to a 2px ring-offset of the same card colour -- too thin to
+	   survive a 200% zoom screenshot. One opaque, 3px, high-contrast token is
+	   used for every focusable control in the panel, in both themes. */
+	--fan-focus-ring: var(--ring);
+	--fan-focus-contrast: var(--background);
+}
+
+.dark {
+	/* Dark card is hsl(220 12% 10%); the dark --ring is hsl(38 95% 58%) at
+	   9.46:1. --background is hsl(220 14% 7.5%), still dark enough to act as
+	   the separator between ring and control. */
+	--fan-focus-contrast: var(--card);
+}
+
+/* ---------------------------------------------------------------------------
+   1. focus-visible ring
+   ---------------------------------------------------------------------------
+   `outline` rather than `box-shadow`/ring: it follows the element's own
+   border-radius, is not clipped by `overflow-hidden` ancestors (the DutyLadder
+   track has one), and paints above the SVG strokes. 3px + 2px offset clears
+   SC 1.4.11 and SC 2.4.11 (focus not obscured). `:focus-visible` only, so a
+   pointer click does not leave a ring on the button.
+
+   Buttons, inputs, selects, summaries, the slider, and the icon-only tooltip
+   trigger are all covered by attribute/role selectors, with no reliance on
+   Tailwind's generated class names. */
+.col-span-full.grid.min-w-0.gap-4 :is(
+	button,
+	[role="button"],
+	input,
+	select,
+	textarea,
+	summary,
+	a[href],
+	[role="slider"],
+	[role="combobox"],
+	[tabindex]:not([tabindex="-1"])
+):focus-visible {
+	outline: 3px solid var(--fan-focus-ring);
+	outline-offset: 2px;
+	/* A light card behind a warm ring is only 3.61:1; a 2px dark separator
+	   between the control and the ring gives the indicator two edges, so the
+	   outer edge is measured against the ring itself (3.61:1 against white,
+	   9.46:1 in dark) rather than against a mid-tone shadow. */
+	box-shadow: 0 0 0 2px var(--fan-focus-contrast);
+	border-radius: 4px;
+}
+
+/* The Radix dialog/sheet content is portalled outside the fan tab root, so the
+   scoped rule above cannot reach it. Match on the alertdialog role instead:
+   there is no other alertdialog in this route. SheetContent is a Radix Dialog
+   with role="dialog"; scope it by the fan-specific heading text is not possible
+   in CSS, so use the data attribute Radix sets on the portal wrapper. */
+[role="alertdialog"] :is(button, a[href]):focus-visible,
+[role="dialog"] :is(button, input, select, summary, [role="slider"], [role="combobox"]):focus-visible {
+	outline: 3px solid var(--fan-focus-ring);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px var(--fan-focus-contrast);
+	border-radius: 4px;
+}
+
+/* The nested `<details><summary>` that opens the curve editor already declares
+   `focus-visible:outline-ring` in JSX, but at outline-2 it is 2px of the same
+   3.61:1 token. Promote it to the 3px opaque token without touching JSX. */
+.col-span-full.grid.min-w-0.gap-4 summary:focus-visible {
+	outline: 3px solid var(--fan-focus-ring);
+}
+
+/* Disabled controls must not look focusable. `aria-disabled` on the slider is
+   the state the component uses, not the `disabled` attribute. */
+.col-span-full.grid.min-w-0.gap-4 [aria-disabled="true"]:focus-visible,
+.col-span-full.grid.min-w-0.gap-4 :disabled:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------
+   2. Contrast (WCAG 2.2 SC 1.4.3 text, SC 1.4.11 non-text)
+   ---------------------------------------------------------------------------
+   The panel leans on opacity and translucent colour tokens for secondary text.
+   Measured against the light card (hsl(220 14% 97.5%) card / white figure):
+
+     text-muted-foreground (opacity .90)      -> 5.11:1  (passes 4.5)
+     text-muted-foreground (opacity .70)      -> ~3.7:1  (fails 4.5)
+     signal border/bg on muted/40             -> 2.48:1  (fails 3:1 for UI)
+     stroke-border-strong/40 gridlines        -> 1.53:1  (fails 3:1)
+     stroke-border-strong/70 band rules       -> 2.22:1  (fails 3:1)
+
+   The fixes below raise the *rendered* colours without changing a component
+   class, by targeting the elements the component actually emits. */
+
+/* Status banners: `StatusBar`, `ReadProblem`, `WriteFeedback` and the
+   no-curve alert all render `<div class="... opacity-90">` or a `<p>` with
+   `opacity-90` / `opacity-70`. Lift them to full opacity so the tone's own
+   `*-text` token (>=5.7:1 on its muted background) is what a reader sees. */
+.col-span-full.grid.min-w-0.gap-4 :is(p, div, span, output).opacity-90,
+.col-span-full.grid.min-w-0.gap-4 :is(p, div, span, output).opacity-80,
+.col-span-full.grid.min-w-0.gap-4 :is(p, div, span, output).opacity-70 {
+	opacity: 1;
+}
+
+/* The refusal detail line is `font-mono text-xs opacity-70`; a 12px mono code
+   needs 4.5:1 too. */
+.col-span-full.grid.min-w-0.gap-4 .font-mono.opacity-70 {
+	opacity: 0.92;
+	color: var(--foreground);
+}
+
+/* Plot strokes. SVG `stroke-*` classes resolve through Tailwind to current
+   colour utilities; overriding `stroke` on the emitted class names keeps the
+   non-scaling-stroke geometry intact while raising the ink. `!important` is
+   needed because Tailwind utilities and the SVG `stroke` presentation
+   attribute compete here. */
+figure:has(svg[role="img"]) svg .stroke-border-strong\/40,
+figure:has(svg[role="img"]) svg .stroke-border-strong\/70,
+figure:has(svg[role="img"]) svg .stroke-border-strong {
+	stroke: var(--border-strong) !important;
+}
+
+figure:has(svg[role="img"]) svg .stroke-foreground\/40 {
+	stroke: var(--foreground) !important;
+	opacity: 0.72; /* 6.89:1 on white, 8.80:1 on the dark card */
+}
+
+/* DutyLadder: the active rung is `border-signal bg-signal` on a
+   `bg-muted/40` track, measured 2.48:1. Force the border to the opaque
+   foreground and keep the signal fill, so the selected rung has a 3:1+ edge
+   against the track. The applied-level marker is already `bg-foreground`. */
+.col-span-full.grid.min-w-0.gap-4 [role="slider"] .border-signal {
+	border-color: var(--foreground);
+}
+
+.col-span-full.grid.min-w-0.gap-4 [role="slider"] .bg-signal {
+	background-color: var(--signal);
+	/* A 1px light inset separates the warm fill from a warm border. */
+	box-shadow: inset 0 0 0 1px var(--signal-foreground);
+}
+
+/* The rotated "Fan power" title sits at the same token; give it a slightly
+   stronger weight so its small vertical glyphs stay legible after the
+   rotation. The duty and temperature rulers are set on a tinted field with a
+   hairline edge: at 320px the labels sit only 4px from the plot's left frame
+   and the 6.51:1 text token was doing all the separation work. */
+figure:has(svg[role="img"]) [style*="writing-mode"] {
+	color: var(--foreground);
+	font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   2b. Axis alignment at narrow column widths (320 / 768 / 1280px)
+   ---------------------------------------------------------------------------
+   The three consumers of --fan-duty-gutter are the duty ruler, the temperature
+   ruler spacer and the "Temperature" caption spacer. They all read the same
+   variable, so they agree; what they cannot do is stop the *tick labels* from
+   overflowing their box. The temperature ruler is a row of absolutely
+   positioned `-translate-x-1/2` labels inside a full-width relative container:
+   at 320px the first and last labels hang ~20px past either edge, over the
+   duty gutter on the left and out of the figure on the right.
+
+   Correct it with the container's own width instead of a viewport breakpoint,
+   so the 768px two-column case (each column ~348px) is fixed too. Padding the
+   label box by half a glyph and letting its first/last labels align to the
+   inline edges keeps the rest of the ticks on the same pct() positions as the
+   SVG path, because the container width itself is unchanged. */
+@supports (container-type: inline-size) {
+	@container fan-plot (max-width: 30rem) {
+		figure:has(svg[role="img"]) .relative.h-4.w-full {
+			overflow: visible;
+		}
+
+		figure:has(svg[role="img"]) .relative.h-4.w-full > span:first-child {
+			transform: none;
+			left: 0 !important;
+		}
+
+		figure:has(svg[role="img"]) .relative.h-4.w-full > span:last-child {
+			transform: translateX(-100%);
+			left: 100% !important;
+		}
+	}
+}
+
+/* The duty ruler is `flex flex-col justify-between` with N ticks. With seven
+   distinct duties in a 5rem-tall box, consecutive 12px labels are ~13px apart
+   -- a 1px gap, so two of them visually merge at 200% zoom. Raise the plot
+   floor in proportion to the number of labels rather than to the viewport:
+   the container query above already scales --fan-plot-h, and this rule only
+   tightens the line box so the extra height becomes real separation. */
+@container fan-plot (max-width: 30rem) {
+	figure:has(svg[role="img"]) .flex.flex-col.justify-between.text-end > span {
+		line-height: 1.15;
+	}
+}
+
+/* ---------------------------------------------------------------------------
+   3. reduced motion
+   ---------------------------------------------------------------------------
+   index.css already has a global `prefers-reduced-motion: reduce` block that
+   collapses animation/transition duration to 0.01ms and deliberately keeps
+   `.animate-spin` at 1s so a loading state still reads as busy. Two things it
+   does not cover for this panel:
+
+   a) the chevron `transition-transform group-open:rotate-90` on the curve
+      editor summary is a JSX-level `motion-reduce:transition-none`, but a
+      rotation itself is still a movement. Pin it to its open angle with no
+      interpolation under reduced motion.
+   b) the Radix overlay/content carry `data-[state=open]:animate-in` etc.;
+      those are CSS animations, already caught globally. The `duration-200`
+      on the content is a transition-duration, also caught. Nothing to add.
+
+   Only (a) is fan-specific and expressible here. */
+@media (prefers-reduced-motion: reduce) {
+	.col-span-full.grid.min-w-0.gap-4 details[open] > summary svg,
+	.col-span-full.grid.min-w-0.gap-4 summary svg {
+		transition: none !important;
+		transform: none !important;
+	}
+
+	[role="alertdialog"],
+	[role="dialog"] {
+		animation: none !important;
+		transition: none !important;
+	}
+
+	/* The one exception the global block makes: keep the spinner readable as
+	   "busy" rather than freezing it. */
+	.col-span-full.grid.min-w-0.gap-4 .animate-spin {
+		animation-duration: 1s !important;
+		animation-iteration-count: infinite !important;
+	}
+}
+
+/* ---------------------------------------------------------------------------
+   4. High-contrast / forced-colours
+   ---------------------------------------------------------------------------
+   Windows High Contrast replaces the HSL tokens with system colours. The
+   SVG strokes and the ladder fill use `currentColor`-independent utilities,
+   so force them to system colours and keep the focus ring visible. */
+@media (forced-colors: active) {
+	.col-span-full.grid.min-w-0.gap-4 :is(
+		button, input, select, summary, [role="slider"], [role="combobox"]
+	):focus-visible {
+		outline: 3px solid Highlight;
+		box-shadow: none;
+	}
+
+	figure:has(svg[role="img"]) svg :is(line, path, circle) {
+		stroke: CanvasText !important;
+	}
+
+	.col-span-full.grid.min-w-0.gap-4 [role="slider"] span[aria-hidden="true"] {
+		border-color: CanvasText;
+	}
+}

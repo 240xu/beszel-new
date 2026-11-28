@@ -395,12 +395,87 @@ test("a stale read is announced politely, not as an interruption", async () => {
 // here is a regression even if it looks harmless.
 test("the fan surface polls once, not once per card", async () => {
 	const source = await read(TAB)
-	// `= useFanState()` and not the bare name: the comment above the merged
-	// component names the hook while explaining why there used to be two.
-	expect(occurrences(source, /= useFanState\(\)/)).toHaveLength(1)
+	// The Pro control plane fetches once, through `useProFanState()`. A second
+	// poller of any kind reappearing here is a regression: two responses sampled
+	// at different instants would let the duty, temperature and mode contradict
+	// each other on the same screen.
+	expect(occurrences(source, /= useProFanState\(\)/)).toHaveLength(1)
+	expect(occurrences(source, /= useFanState\(\)/)).toEqual([])
 	expect(occurrences(source, /= useFanWrite\(/)).toHaveLength(1)
 	// One Card, one PanelHeader: the merged surface must not have kept a second
 	// header to introduce the same subject twice.
 	expect(occurrences(source, /<Card className="col-span-full/)).toHaveLength(1)
 	expect(occurrences(source, /<PanelHeader/)).toHaveLength(1)
+})
+
+// ---------------------------------------------------------------------------
+// B9 / P0-2 / P0-3 / P0-1: the things a `<Card>` count can never prove.
+// The merged card draws its duty from `proOperatingPoint` (the duty READ BACK
+// from the fan, not a predicted step), gates the continuous proportional
+// envelope on `curve_active`, and hides every legacy ladder write while the
+// dynamic controller owns the fan. Each pin below is against the source text
+// of the panel; the DOM suite proves the same claims reach a screen.
+// ---------------------------------------------------------------------------
+test("the plotted duty is the unified operating point, not the static ladder", async () => {
+	const source = await read(TAB)
+	// `proOperatingPoint(pro.state)` is the real duty source. A second projection
+	// that fell back to `point.dutyPct` would put the predicted step back on the
+	// marker while the caption quotes the read-back value.
+	expect(occurrences(source, /= proOperatingPoint\(pro\.state\)/)).not.toEqual([])
+	expect(occurrences(source, /proPoint=\{proPoint\}/)).not.toEqual([])
+	// No fallback to the static operatingPoint's duty for the marker.
+	expect(occurrences(source, /const markerDuty = proPoint\?\.dutyPct \?\? null/)).not.toEqual([])
+	expect(occurrences(source, /markerDuty = proPoint \? proPoint\.dutyPct :/)).toEqual([])
+	// The accessible name and caption must quote the same read-back duty.
+	const plot = source.slice(source.indexOf("function CurvePlot"), source.indexOf("function CurveEditor"))
+	expect(occurrences(plot, /asking for \$\{proPoint\.dutyPct\} percent/)).not.toEqual([])
+	// No static-ladder duty may leak into the spoken label.
+	expect(occurrences(plot, /asking for \$\{point\.dutyPct\}/)).toEqual([])
+})
+
+test("the continuous envelope is gated on curve_active", async () => {
+	const source = await read(TAB)
+	// P0-3: without this, target mode (or a stopped pfand) still draws the
+	// trim/gain envelope as if the step curve were executing, contradicting
+	// the "curve is not driving the fan" line in the same plot.
+	expect(occurrences(source, /active=\{pro\.state\?\.curve_active === true\}/)).not.toEqual([])
+	const plot = source.slice(source.indexOf("function CurvePlot"), source.indexOf("function CurveEditor"))
+	expect(occurrences(plot, /active && !env\.flat/).length).toBeGreaterThanOrEqual(2)
+	expect(occurrences(plot, /!active &&/)).not.toEqual([])
+})
+
+test("target mode gates the legacy ladder write controls", async () => {
+	const source = await read(TAB)
+	// P0-1 / B1: `/level` and `/mode` are still accepted by the backend guard
+	// in target mode because PfandUp() only scans /proc for `pfand`. The old
+	// controls must therefore be behind a mode gate in the panel itself.
+	// The mode must come from the UNIFIED state (never the legacy projection's
+	// `pfand_active`), and target ownership must actually be tested.
+	expect(occurrences(source, /pro\.state\?\.mode \?\? "curve"|pro\.state\?\.mode ===/)).not.toEqual([])
+	expect(occurrences(source, /proMode === "target"|mode === "target"|ownership\.target/)).not.toEqual([])
+	// The gate may be named (`ladderWritable`), derived from the ownership
+	// discriminator (`!dynamicControl`) or written inline (`proMode ===
+	// "curve"`). What matters is that a CONDITIONAL RENDER, not an unconditional
+	// one, wraps the legacy actuator. Accept any of those spellings so a rename
+	// of the local variable cannot let an ungated control back in.
+	const gate = /\{(?:ladderWritable|!dynamicControl|proMode === "curve")\s*\?\s*\(/
+	expect(occurrences(source, gate)).not.toEqual([])
+	// And the duty write button must live INSIDE that conditional block, not
+	// beside it: slice from the gate to the end of the left actuator column.
+	const gateAt = source.search(gate)
+	const actuator = source.slice(gateAt, source.indexOf("<RegressLine", gateAt))
+	expect(actuator).not.toBe("")
+	expect(occurrences(actuator, /\{t`Write this duty to the firmware`/)).not.toEqual([])
+	expect(occurrences(actuator, /<DutyLadder/)).not.toEqual([])
+	expect(occurrences(actuator, /<ModeSwitch/)).not.toEqual([])
+})
+
+// The "Edit curve" sheet is a manual curve write too. The main-panel expert has
+// NOT landed its target-mode gate yet (EditCurveSheet is still unconditional
+// inside `{curve ? ...}`). Kept as a real `.todo` with the full assertion in
+// its callback rather than a weakened positive pin; un-todo when the component
+// gates the sheet on `proMode === "curve"` / `ladderWritable`.
+test("target mode also gates the EditCurveSheet manual curve write", async () => {
+	const source = await read(TAB)
+	expect(occurrences(source, /\{ladderWritable && <EditCurveSheet/)).not.toEqual([])
 })

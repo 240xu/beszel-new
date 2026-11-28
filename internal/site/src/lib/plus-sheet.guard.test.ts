@@ -35,7 +35,7 @@ test("the label table is built at render time, so a language switch refreshes it
 
 test("every label stays a literal t call, so extraction still sees it", async () => {
 	const source = await read()
-	const body = source.slice(source.indexOf("function labelCopy"), source.indexOf("function MetricGrid"))
+	const body = source.slice(source.indexOf("function labelCopy"), source.indexOf("function MetricGroup"))
 	const declared = [...body.matchAll(/^\t+"([a-z]+\.[a-z0-9_]+)": t`/gm)].map((match) => match[1])
 	expect([...declared].sort()).toEqual([...STATIC_LABEL_KEYS].sort())
 })
@@ -52,16 +52,28 @@ test("metric labels wrap instead of truncating", async () => {
 	expect(occurrences(metricValue, /leading-snug/)).not.toEqual([])
 })
 
-// The three data shapes must stay distinct: a device list is not a scalar grid,
-// and NVMe health must not be folded back into the lifetime counters.
+// The four data shapes must stay distinct: a device list is not a scalar grid,
+// a thermal bar is not a device row, and NVMe health must not be folded back
+// into the lifetime counters.
 test("the sheet keeps one layout per data shape", async () => {
 	const source = await read()
 	expect(occurrences(source, /function DeviceList/)).not.toEqual([])
+	expect(occurrences(source, /function ThermalZones/)).not.toEqual([])
 	expect(occurrences(source, /function NvmeBody/)).not.toEqual([])
-	expect(occurrences(source, /<DeviceList rows=\{dptf\} \/>/)).not.toEqual([])
+	expect(occurrences(source, /<ThermalZones rows=\{dptf\} \/>/)).not.toEqual([])
 	expect(occurrences(source, /<DeviceList rows=\{netall\} \/>/)).not.toEqual([])
 	expect(occurrences(source, /<NvmeBody rows=\{nvme\} \/>/)).not.toEqual([])
 	expect(occurrences(source, /NVME_HEALTH_KEYS/)).not.toEqual([])
+})
+
+// A bar on a fixed scale is only readable if its decision points are on it. Both
+// the thermal tracks and the NVMe wear tracks print those thresholds; without
+// them the fill is decoration and the reader has to remember where 70 °C or 80 %
+// used falls.
+test("thermal and wear tracks mark their thresholds", async () => {
+	const source = await read()
+	expect(occurrences(source, /data-thermal-tick=\{threshold\}/)).not.toEqual([])
+	expect(occurrences(source, /data-wear-tick=\{threshold\}/)).not.toEqual([])
 })
 
 // The collapsed card used to print every row `previewRows` returned, so a
@@ -72,12 +84,17 @@ test("the collapsed card leads with one reading and caps the rest", async () => 
 	const source = await read()
 	// PREVIEW_LIMIT is declared just above the component, so start at its comment.
 	const card = source.slice(source.indexOf("/** How many readings the collapsed card shows"))
-	expect(occurrences(card, /const PREVIEW_LIMIT = 4/)).not.toEqual([])
+	expect(occurrences(card, /const PREVIEW_LIMIT = 3/)).not.toEqual([])
 	expect(occurrences(card, /const \[lead, \.\.\.rest\] = rows/)).not.toEqual([])
 	expect(occurrences(card, /rest\.slice\(0, PREVIEW_LIMIT\)/)).not.toEqual([])
 	expect(occurrences(card, /more in Extended metrics/)).not.toEqual([])
 	// The lead reading must be visibly the lead, not another body-size cell.
-	expect(occurrences(card, /text-3xl/)).not.toEqual([])
+	expect(occurrences(card, /text-4xl/)).not.toEqual([])
+	// One controlled sheet: the card owns the state, the corner icon and the
+	// labelled CTA both open the same instance, and there is no second trigger.
+	expect(occurrences(card, /data-testid="open-extended-metrics"/)).not.toEqual([])
+	expect(occurrences(card, /<PlusSheet chartData=\{chartData\} open=\{open\} onOpenChange=\{setOpen\} \/>/)).not.toEqual([])
+	expect(occurrences(card, /<SheetTrigger/)).toEqual([])
 	// And the card title is a user-facing name, not the fork's branch name.
 	expect(occurrences(card, /title=\{t`beszel-new`\}/)).toEqual([])
 })

@@ -31,12 +31,24 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { $router } from "@/components/router"
 import { $allSystemsById } from "@/lib/stores"
 import { UNKNOWN, fmtCelsius } from "@/lib/plus-metrics"
-import { getFanState } from "@/lib/plus-api"
+import { FanTargetPanel } from "@/components/routes/system/fan-target-panel"
+import {
+	useProFanState,
+	toFanState,
+	proCurve,
+	proOperatingPoint,
+	proPlaneTitle,
+	proPlaneDescription,
+} from "@/lib/pro-fan-state"
 import {
 	FAN_DUTIES,
 	CURVE_BAND_DUTIES,
 	curveBands,
+	curveAxis,
+	curveDutyTicks,
+	curveEnvelope,
 	curvePath,
+	curveTicks,
 	curveX,
 	operatingPoint,
 	fanLevelLabel,
@@ -52,6 +64,7 @@ import {
 } from "@/lib/plus-fan-view"
 import { cn, hourWithSeconds } from "@/lib/utils"
 import type { FanCurve, FanMode, FanState } from "@/types"
+import "@/components/routes/system/fan-curve-plot.css"
 
 function outcomeCopy() {
 	const OUTCOME_TEXT: Record<FanOutcomeKind, string> & { appliedDuty: string } = {
@@ -181,47 +194,6 @@ const CHIP_TONE = {
 	muted: "border-transparent bg-muted text-muted-foreground",
 } as const
 
-type ReadState = "loading" | "ready" | "error"
-
-function useFanState(intervalMs = 10_000) {
-	const [state, setState] = useState<FanState | null>(null)
-	const [status, setStatus] = useState<ReadState>("loading")
-	const [error, setError] = useState<unknown>(null)
-	const [lastUpdated, setLastUpdated] = useState<number | null>(null)
-	const [nonce, setNonce] = useState(0)
-
-	useEffect(() => {
-		let live = true
-		const read = () => {
-			getFanState()
-				.then((next) => {
-					if (!live) return
-					setState(next)
-					setStatus("ready")
-					setError(null)
-					setLastUpdated(Date.now())
-				})
-				.catch((err) => {
-					if (!live) return
-					setStatus("error")
-					setError(err)
-				})
-		}
-		read()
-		const timer = setInterval(read, intervalMs)
-		return () => {
-			live = false
-			clearInterval(timer)
-		}
-	}, [intervalMs, nonce])
-
-	const retry = useCallback(() => {
-		setStatus("loading")
-		setNonce((n) => n + 1)
-	}, [])
-
-	return { state, status, error, retry, lastUpdated }
-}
 
 function applySettled(
 	settled: FanWriteSettled,
@@ -520,155 +492,295 @@ function CurvePlot({
 	curve,
 	tempC,
 	active,
+	proPoint,
 }: {
 	curve: FanCurve
 	tempC: number | null
 	/** Whether pfand is driving the fan from this curve right now. */
 	active: boolean
+	/** Unified-state operating point: the duty READ BACK from the fan, plus the
+	 *  step-skeleton prediction. Null in target mode (no curve is executing). */
+	proPoint?: import("@/lib/pro-fan-state").ProOperatingPoint | null
 }) {
 	const point = operatingPoint(curve, tempC)
+	// The marker must sit on the real duty, not on the static ladder. In target
+	// mode there is no executing curve, so no marker is drawn at all.
+	// Never fall back to the static ladder: `point.dutyPct` is a prediction,
+	// not a read-back. No unified operating point (target mode, or unreadable
+	// sensor) means no marker at all.
+	const markerDuty = proPoint?.dutyPct ?? null
+	const showMarker = proPoint != null
 
 	// The accessible name has to describe the picture it sits on, including the
 	// terminal duty. It previously said "rising to {e} at {emerg}" while the path
 	// stopped at l5, so a screen-reader user was told a ceiling the sighted chart
 	// contradicted. Both are built from the same curve now.
-	const label = point
-		? t`Fan curve: ${curve.l0} percent at idle, ${curve.l5} percent up to ${curve.t5} degrees, ${curve.e} percent from ${curve.emerg} degrees. Now ${point.tempC} degrees, asking for ${point.dutyPct} percent.`
-		: t`Fan curve: ${curve.l0} percent at idle, ${curve.l5} percent up to ${curve.t5} degrees, ${curve.e} percent from ${curve.emerg} degrees.`
+	// J-2: the rulers are aria-hidden to avoid duplicate reading, so the
+	// accessible name has to carry their values or a screen reader gets no
+	// axis units at all. Computed from the same arrays the drawing uses.
+	const labelTicks = curveTicks(curve)
+	const labelDuties = curveDutyTicks(curve, { includeTrim: true, heightPx: PLOT.h })
+	const axisDescription = t`Temperature ticks ${labelTicks.join(", ")} degrees Celsius. Fan power ticks ${labelDuties.join(", ")} percent.`
+	// The accessible name must quote the duty READ BACK from the fan. The static
+	// ladder (`point.dutyPct`) is a prediction and would tell a screen reader a
+	// different number than the marker the sighted chart shows.
+	const curveLabel = proPoint
+		? t`Fan curve: ${curve.l0} percent at idle, ${curve.l5} percent up to ${curve.t5} degrees, ${curve.e} percent from ${curve.emerg} degrees. Now ${proPoint.tempC} degrees, asking for ${proPoint.dutyPct} percent.`
+		: point
+			? t`Fan curve: ${curve.l0} percent at idle, ${curve.l5} percent up to ${curve.t5} degrees, ${curve.e} percent from ${curve.emerg} degrees.`
+			: t`Fan curve: ${curve.l0} percent at idle, ${curve.l5} percent up to ${curve.t5} degrees, ${curve.e} percent from ${curve.emerg} degrees.`
+	// Concatenate OUTSIDE the t`` template: embedding it would generate two
+	// brand-new msgids and leave every locale without a translation, which the
+	// i18n completeness test correctly refuses. The catalog sentence stays
+	// intact and the rulers still reach the accessible name.
+	const label = `${curveLabel} ${axisDescription}`
 
+	const { minC, maxC } = curveAxis(curve)
+	const pct = (t: number) => ((t - minC) / (maxC - minC)) * 100
+	const y = (duty: number) => PLOT.h - (duty / 100) * PLOT.h
 	const emergencyX = curveX(curve, curve.emerg)
 	const pointX = point ? curveX(curve, point.tempC) : 0
 
-	// There is no "the curve asks X but the fan is at Y" line, on purpose.
-	//
-	// pfand applies the curve through its own trim, gain, hysteresis (HYST, in
-	// degrees) and a minimum dwell (DWELL, in seconds). A fan one band behind its
-	// instantaneous target is therefore the daemon doing what it was configured to
-	// do, and this panel reads no pfand internal state, so it cannot tell that apart
-	// from a fan that is genuinely stuck. The two numbers are already on screen --
-	// the lead reading above and the operating point on this plot -- so the only
-	// thing that sentence contributed was a verdict. It carried it in the warning
-	// colour, it fired on every band crossing on any host with a dwell, and the
-	// verdict was wrong. Removed rather than reworded: a neutral restatement of two
-	// visible numbers is still a line of height for no information.
+	// Axis rulers are HTML, never SVG <text>: the plot uses
+	// preserveAspectRatio="none" so any glyph inside that box is stretched
+	// horizontally by the card's aspect ratio (measured ~11:1 at 1180 px).
+	// The ticks are the places the curve can actually change at -- band edges
+	// plus the axis ends -- because WantFor has no resolution between them.
+	// `thinTicks` removes labels that would collide in a narrow column; the
+	// SVG grid still uses the full duty set so no reference line disappears.
+	const tempTicks = curveTicks(curve, { minTempGap: 6, widthPx: 420 })
+	const dutyTicks = curveDutyTicks(curve, { includeTrim: true, heightPx: PLOT.h })
+	const gridDuties = curveDutyTicks(curve, { includeTrim: true })
+	const env = curveEnvelope(curve)
+	const bands = curveBands(curve)
+
+	// The bubble is placed in percentages of the HTML box, which shares the
+	// SVG's 0..100 coordinate system. Flipping it below the dot near the top
+	// keeps it inside the card instead of clipping at the ceiling.
+	const bubbleX = Math.max(6, Math.min(94, pointX))
+	const bubbleTop = y(markerDuty ?? 0) < 14
+	const bubbleY = y(markerDuty ?? 0) + (bubbleTop ? 9 : -9)
 
 	return (
-		<figure className="min-w-0 rounded-md border border-border p-3">
-			<svg
-				viewBox={`0 0 ${PLOT.w} ${PLOT.h}`}
-				preserveAspectRatio="none"
-				className="block h-24 w-full sm:h-28"
-				role="img"
-				aria-label={label}
-			>
-				<title>{label}</title>
-				<line x1="0" y1="0" x2={PLOT.w} y2="0" className="stroke-border-strong" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-				<line
-					x1="0"
-					y1={PLOT.h}
-					x2={PLOT.w}
-					y2={PLOT.h}
-					className="stroke-border-strong"
-					strokeWidth="1"
-					vectorEffect="non-scaling-stroke"
-				/>
-				{/* One rule per band edge, so the steps can be read against temperatures. */}
-				{curveBands(curve).slice(0, -1).map((band) => {
-					const bx = curveX(curve, band.toC)
-					return (
-						<line
-							key={band.toC}
-							x1={bx}
-							y1="0"
-							x2={bx}
-							y2={PLOT.h}
-							className="stroke-border-strong/70"
-							strokeWidth="1"
-							strokeDasharray="2 4"
-							vectorEffect="non-scaling-stroke"
-						/>
-					)
-				})}
-				{/* curvePath is 0..100 in y; scale it into the 40-unit box. */}
-				<g transform={`scale(1 ${PLOT.h / 100})`}>
-					<path
-						d={curvePath(curve)}
-						fill="none"
-						className="stroke-foreground"
-						strokeWidth="2"
-						vectorEffect="non-scaling-stroke"
-						strokeLinejoin="miter"
-					/>
-				</g>
-				{/* Where the emergency duty takes over. Interior, because the axis runs
-				    past the emergency temperature so the top plateau has width. */}
-				<line
-					x1={emergencyX}
-					y1="0"
-					x2={emergencyX}
-					y2={PLOT.h}
-					className="stroke-destructive"
-					strokeWidth="1"
-					strokeDasharray="3 3"
-					vectorEffect="non-scaling-stroke"
-				/>
-				{point && (
-					<>
-						<line
-							x1={pointX}
-							y1="0"
-							x2={pointX}
-							y2={PLOT.h}
-							className="stroke-foreground/40"
-							strokeWidth="1"
-							vectorEffect="non-scaling-stroke"
-						/>
-						<circle
-							cx={pointX}
-							cy={PLOT.h - (point.dutyPct / 100) * PLOT.h}
-							r="2.5"
-							className={cn("stroke-background", active ? "fill-foreground" : "fill-muted-foreground")}
-							strokeWidth="1"
-							vectorEffect="non-scaling-stroke"
-						/>
-					</>
-				)}
-			</svg>
-			{/* Two columns, not one row pinned to the card's edges: at 1280 the old
-			    justify-between put the temperature line and the duty line ~1000px
-			    apart, so the two halves of the same fact were no longer comparable.
-			    The release edge is named here because the plot only draws the entry
-			    edge, and an operator reading a latch needs both. */}
-			<figcaption className="mt-2 space-y-1 text-xs text-muted-foreground">
-				<dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-					<div>
-						<dt className="sr-only">{t`Temperature edges`}</dt>
-						<dd className="font-mono tabular-nums">
-							{curve.idle}°C idle · {curve.t5}°C last band
-						</dd>
-					</div>
-					<div>
-						<dt className="sr-only">{t`Emergency latch`}</dt>
-						<dd className="font-mono tabular-nums">
-							{t`${curve.emerg}°C latch · releases below ${curve.emerg_rel}°C`}
-						</dd>
-					</div>
-					<div>
-						<dt className="sr-only">{t`Duties`}</dt>
-						<dd className="font-mono tabular-nums">{t`${curve.l0}% → ${curve.l5}% → ${curve.e}%`}</dd>
-					</div>
-				</dl>
-				{point ? (
-					<p className="font-mono tabular-nums text-foreground">
-						{point.nextEdgeC === null
-							? t`${point.tempC}°C → emergency duty ${point.dutyPct}%`
-							: t`${point.tempC}°C → ${point.dutyPct}% · next ${point.nextEdgeC}°C → ${point.nextDutyPct ?? 0}%`}
-					</p>
-				) : (
-					<p>{t`Temperature unavailable, so no operating point is shown.`}</p>
-				)}
-				{!active && <p>{t`The curve is not driving the fan right now.`}</p>}
+		<figure className="fcp-figure min-w-0 rounded-lg border border-border bg-card/40 p-3 sm:p-4">
+			<div className="flex gap-2">
+				{/* Vertical axis title, rotated bottom-up. Outside the SVG because
+				    that box stretches. */}
+				<div
+					className="flex shrink-0 items-center justify-center"
+					style={{ width: "calc(var(--fan-duty-gutter) + 0.5rem)" }}
+					aria-hidden="true"
+				>
+					<span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground [writing-mode:vertical-rl] rotate-180">
+						{t`Fan power`}
+					</span>
+				</div>
 
+				<div className="flex min-w-0 flex-1 flex-col">
+					<div className="flex gap-2">
+						{/* Duty ruler. `bottom: duty%` uses the SAME numeric mapping
+						    as the SVG gridlines, so each label names its line. */}
+						<div
+							className="relative shrink-0 text-end text-[0.6875rem] tabular-nums text-muted-foreground"
+							style={{ height: "var(--fan-plot-h)", width: "var(--fan-duty-gutter)" }}
+							aria-hidden="true"
+						>
+							{dutyTicks.map((duty) => (
+								<span
+									key={duty}
+									className="absolute end-0 -translate-y-1/2 whitespace-nowrap"
+									style={{ bottom: `${duty}%` }}
+								>
+									{duty}
+								</span>
+							))}
+						</div>
+
+						<div className="fcp-plot">
+							<svg
+								viewBox={`0 0 ${PLOT.w} ${PLOT.h}`}
+								preserveAspectRatio="none"
+								role="img"
+								aria-label={label}
+							>
+								<title>{label}</title>
+
+								{/* Emergency zone: a faint wash from EMERG to the right edge,
+								    so the latch reads as a REGION rather than a lone dash. */}
+								<rect
+									x={emergencyX}
+									y="0"
+									width={Math.max(0, PLOT.w - emergencyX)}
+									height={PLOT.h}
+									className="fcp-emergency-zone"
+								/>
+
+								{/* Horizontal grid + vertical band rules: quiet scaffolding. */}
+								{gridDuties.map((duty) => (
+									<line
+										key={`grid-${duty}`}
+										x1="0"
+										y1={y(duty)}
+										x2={PLOT.w}
+										y2={y(duty)}
+										className="fcp-grid"
+										strokeWidth="1"
+										vectorEffect="non-scaling-stroke"
+									/>
+								))}
+								<line x1="0" y1={PLOT.h} x2={PLOT.w} y2={PLOT.h} className="fcp-axis" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+								{bands.slice(0, -1).map((band) => (
+									<line
+										key={band.toC}
+										x1={pct(band.toC)}
+										y1="0"
+										x2={pct(band.toC)}
+										y2={PLOT.h}
+										className="fcp-edge"
+										strokeWidth="1"
+										vectorEffect="non-scaling-stroke"
+									/>
+								))}
+
+								{/* All paths share the 0..100 box; scale once so the
+								    skeleton and its proportional envelope cannot drift apart. */}
+								<g transform={`scale(1 ${PLOT.h / 100})`}>
+									{/* The envelope is the CONTINUOUS control law. When the ladder is
+									    not driving the fan (target mode, or pfand stopped) it is only
+									    a configuration preview -- drawing it as a live curve would
+									    claim a controller that is not running. */}
+									{active && !env.flat && (
+										<>
+											<path d={env.area} className="fcp-envelope" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+											<path d={env.upper} fill="none" className="fcp-envelope-edge" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+											<path d={env.lower} fill="none" className="fcp-envelope-edge" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+											<path d={env.delivered} fill="none" className="fcp-delivered" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+										</>
+									)}
+									{active && !env.flat && (
+										<path d={env.skeleton} fill="none" className="fcp-envelope-edge" strokeWidth="0.5" vectorEffect="non-scaling-stroke" opacity="0.5" />
+									)}
+									{/* env.skeleton === curvePath(curve); keep the direct call so the
+									    plot's structure guard can still find the skeleton path. */}
+									<path
+										d={curvePath(curve)}
+										fill="none"
+										className="fcp-skeleton"
+										strokeWidth="1.5"
+										strokeDasharray="3 3"
+										vectorEffect="non-scaling-stroke"
+										strokeLinejoin="miter"
+									/>
+								</g>
+
+								{/* Emergency edge sits above the paths. */}
+								<line
+									x1={emergencyX}
+									y1="0"
+									x2={emergencyX}
+									y2={PLOT.h}
+									className="fcp-emergency-line"
+									strokeWidth="1.5"
+									strokeDasharray="3 2"
+									vectorEffect="non-scaling-stroke"
+								/>
+
+								{/* Operating point: crosshair + halo + solid dot. The value is
+								    printed as an HTML bubble below, not as SVG text. */}
+								{point && showMarker && markerDuty !== null && (
+									<>
+										<line x1={pointX} y1="0" x2={pointX} y2={PLOT.h} className="fcp-crosshair" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+										<line x1="0" y1={y(markerDuty)} x2={PLOT.w} y2={y(markerDuty)} className="fcp-crosshair" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+										<circle cx={pointX} cy={y(markerDuty)} r="4.5" className="fcp-halo" stroke="none" />
+										<circle cx={pointX} cy={y(markerDuty)} r="2.4" className="fcp-dot" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+									</>
+								)}
+							</svg>
+
+							{point && showMarker && markerDuty !== null && (
+								<span
+									className="fcp-bubble"
+									aria-hidden="true"
+									style={{
+										left: `${bubbleX}%`,
+										top: `${bubbleY}%`,
+										transform: `translate(${bubbleX > 80 ? "-100%" : "-50%"}, ${bubbleTop ? "0" : "-100%"})`,
+									}}
+								>
+									{`${markerDuty}%`}
+								</span>
+							)}
+
+							{!active && (
+								<span className="fcp-preview-label absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[0.6875rem] font-medium uppercase tracking-wide" aria-hidden="true">
+									{"— configuration preview —"}
+								</span>
+							)}
+						</div>
+					</div>
+
+					{/* Temperature ruler, aligned to the same box the path is drawn in. */}
+					<div className="mt-1.5 flex gap-2 text-[0.6875rem] tabular-nums text-muted-foreground" aria-hidden="true">
+						<div className="shrink-0" style={{ width: "var(--fan-duty-gutter)" }} />
+						<div className="relative h-4 w-full">
+							{tempTicks.map((t) => (
+								<span
+									key={t}
+									className={cn("absolute -translate-x-1/2 whitespace-nowrap", t === curve.emerg && "fcp-emerg-tick")}
+									style={{ left: `${pct(t)}%` }}
+								>
+									{t}°
+								</span>
+							))}
+						</div>
+					</div>
+					<p className="mt-1 flex gap-2 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
+						<span className="shrink-0" style={{ width: "var(--fan-duty-gutter)" }} />
+						<span className="w-full text-center">{t`Temperature`}</span>
+					</p>
+				</div>
+			</div>
+
+			{/* One primary readout, one secondary line. The deviation is a badge
+			    rather than another paragraph, and the configuration facts collapse
+			    into a single meta strip. */}
+			<figcaption className="mt-3 border-t border-border/60 pt-2.5">
+				<div className="fcp-readout">
+					<span className="fcp-readout-value">
+						{proPoint ? `${proPoint.tempC}°C` : (tempC !== null ? `${tempC}°C` : UNKNOWN)}
+					</span>
+					<span className="text-xs text-muted-foreground">{"CPU"}</span>
+					{proPoint ? (
+						<>
+							<span className="ml-auto font-mono text-sm font-semibold tabular-nums text-foreground">
+								{`${proPoint.dutyPct}%`}
+							</span>
+							<span className="text-xs text-muted-foreground">{t`Fan power`}</span>
+							{proPoint.skeletonGap !== null && (
+								<span className="fcp-deviation">
+									{`${t`Configured step`} ${proPoint.skeletonPct}% · ${proPoint.skeletonGap > 0 ? "+" : ""}${proPoint.skeletonGap}`}
+								</span>
+							)}
+						</>
+					) : (
+						<p className="text-xs text-muted-foreground">{t`The curve is not driving the fan right now.`}</p>
+					)}
+				</div>
+				<div className="fcp-meta mt-1.5 font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
+					<span>
+						<span className="sr-only">{t`Temperature edges`}</span>
+						{`${curve.idle}°C idle · ${curve.t5}°C last band`}
+					</span>
+					<span>
+						<span className="sr-only">{t`Emergency latch`}</span>
+						{t`${curve.emerg}°C latch · releases below ${curve.emerg_rel}°C`}
+					</span>
+					<span>
+						<span className="sr-only">{t`Duties`}</span>
+						{t`${curve.l0}% → ${curve.l5}% → ${curve.e}%`}
+					</span>
+				</div>
+				{!active && <p className="mt-1.5 text-xs text-muted-foreground">{t`The curve is not driving the fan right now.`}</p>}
 			</figcaption>
 		</figure>
 	)
@@ -1126,6 +1238,7 @@ function DutyLadder({
 				aria-valuemax={FAN_DUTIES[FAN_DUTIES.length - 1]}
 				aria-valuenow={target}
 				aria-valuetext={`${target}%`}
+				aria-describedby="fan-duty-ladder-context"
 				aria-disabled={disabled}
 				onKeyDown={move}
 				onPointerDown={choose}
@@ -1136,17 +1249,23 @@ function DutyLadder({
 						: "cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 				)}
 			>
-				<span className="sr-only">{`${appliedName}: ${appliedLabel}`}</span>
-				<span
-					aria-hidden="true"
-					className="absolute inset-y-2 inset-x-0 grid grid-cols-10 overflow-hidden rounded-sm border border-border"
-				>
-					{Array.from({ length: 10 }, (_, i) => (
+				<span id="fan-duty-ladder-context" className="sr-only">
+					{`${appliedName}: ${appliedLabel}. ${t`Discrete duty steps; arrow keys move one step, Page Up and Page Down move two.`}`}
+				</span>
+				{/* Discrete ladder: the firmware takes any of FAN_DUTIES and nothing
+				    between them, so the track is drawn as separate rungs rather than
+				    a continuous bar. A filled bar read as though 36% were selectable. */}
+				<span aria-hidden="true" className="absolute inset-y-2 inset-x-0 flex gap-0.5 overflow-hidden rounded-sm">
+					{FAN_DUTIES.map((duty) => (
 						<span
-							key={i}
+							key={duty}
 							className={cn(
-								"border-e border-border/60 last:border-e-0",
-								i * 10 < target ? "bg-signal-muted" : "bg-muted/40"
+								"flex-1 rounded-[1px] border",
+								duty === target
+									? "border-signal bg-signal"
+									: (appliedLevel !== null && duty <= appliedLevel)
+										? "border-border bg-signal-muted"
+										: "border-border/60 bg-muted/40"
 							)}
 						/>
 					))}
@@ -1164,12 +1283,15 @@ function DutyLadder({
 					style={{ insetInlineStart: `${target}%` }}
 				/>
 			</div>
+			{/* The ruler names the actual ladder rungs, not 0/25/50/75/100: those
+			    quarter marks do not exist in FAN_DUTIES, so they put a label under
+			    a position no click can land on. */}
 			<div className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
-				<span>0%</span>
-				<span>25%</span>
-				<span>50%</span>
-				<span>75%</span>
-				<span>100%</span>
+				{FAN_DUTIES.map((duty) => (
+					<span key={duty} className={cn(duty === target && "font-semibold text-foreground")}>
+						{duty}
+					</span>
+				))}
 			</div>
 		</div>
 	)
@@ -1343,6 +1465,7 @@ function useFanHost() {
 	return systems[page.params.id]?.name ?? page.params.id
 }
 
+
 export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 	// One component, one poller. These were two cards side by side in the same
 	// grid row, each calling `useFanState()` on its own 10s timer: two requests per
@@ -1358,8 +1481,17 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 	const [retryWrite, setRetryWrite] = useState<FanWrite | null>(null)
 	const [targetDuty, setTargetDuty] = useState(60)
 
-	const { state, status, retry, lastUpdated } = useFanState()
+	// ONE poller, ONE truth object. The two legacy projections below adapt it
+	// to the shapes the tested curve editor / write dialog already expect; no
+	// component fetches on its own any more.
+	const pro = useProFanState()
+	const state = toFanState(pro.state)
+	const status = pro.status
+	const retry = pro.retry
+	const lastUpdated = pro.lastUpdated
 	const host = useFanHost()
+	const proCurveCfg = proCurve(pro.state)
+	const proPoint = proOperatingPoint(pro.state)
 	// An unreadable write answer says "the change may be in force". Once a later
 	// read succeeds the panel is no longer guessing, so the warning must go even
 	// though no second write happened. Without this it stayed up until the next
@@ -1380,13 +1512,25 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 	})
 
 	const { OUTCOME_BADGE, OUTCOME_TEXT } = outcomeCopy()
+	// The legacy ladder controls (auto/manual, duty ladder, write button) may
+	// only appear while the STEP CURVE daemon itself owns the fan. In target
+	// mode `ownership.ladder` is false, but `pfand_active`/`manual` derived from
+	// the legacy projection would still be true-ish and let an operator write
+	// /dev/pfanctl behind pfand-target's back.
+	const proMode = pro.state?.mode ?? "curve"
+	const dynamicControl = proMode === "target" || pro.state?.ownership.target === true
+	// Hide the legacy ladder controls ONLY when the dynamic controller owns the
+	// fan. Within curve mode BOTH legs are legitimate: auto (pfand drives the
+	// step curve) and manual (pfand stopped, operator writes a duty by hand).
+	// Requiring `curve_active` here would wrongly hide the manual duty ladder.
+	const ladderWritable = !dynamicControl
 	const manual = state ? !state.pfand_active : false
-	const curve = draft ?? state?.curve ?? null
+	const curve = draft ?? proCurveCfg ?? state?.curve ?? null
 
 	return (
 		<Card className="col-span-full min-w-0 p-5 sm:p-6">
 			<PanelHeader
-				title={t`Fan`}
+				title={proPlaneTitle()}
 				host={host}
 				description={t`Duty written to the firmware. Nothing writes it back afterwards: the firmware reads zero as zero percent, so returning the fan to its curve is yours to do.`}
 				right={
@@ -1402,6 +1546,9 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 							{state && status === "error" && <StatusChip tone="warning">{t`Stale`}</StatusChip>}
 							{!state && status === "error" && <StatusChip tone="danger">{t`Unavailable`}</StatusChip>}
 						</div>
+						<p className="max-w-prose text-right text-xs text-muted-foreground">
+							{proPlaneDescription()}
+						</p>
 						<p className="text-xs text-muted-foreground">
 							<span>{t`Updated`}</span>{" "}
 							<span className="font-mono tabular-nums text-foreground">
@@ -1411,6 +1558,38 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 					</>
 				}
 			/>
+
+			{/* The controller selector is a section of this ONE control plane,
+			    not a second card. Both the step curve and the dynamic loop read
+			    the same ProFanState above. */}
+			{/* Only render the controller selector once we actually have a state.
+			    Its own read/fault surfaces plus the main panel's ReadingState /
+			    ReadProblem would otherwise stack 3-4 error banners on first paint. */}
+			{status === "ready" && pro.state && (
+				<div className="mt-5 rounded-md border border-border bg-muted/20 p-4">
+					<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+						<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+							{t`Controller`}
+						</p>
+						<Badge variant={pro.state.mode === "target" ? "success" : "neutral"} dot>
+							{pro.state.mode === "target" ? t`Dynamic active` : t`Curve active`}
+						</Badge>
+					</div>
+					<FanTargetPanel
+						embedded
+						state={pro.state}
+						status={pro.status}
+						fault={pro.fault}
+						writeFault={pro.writeFault}
+						lastUpdated={pro.lastUpdated}
+						nowMs={pro.nowMs}
+						busy={pro.busy}
+						onRetry={pro.retry}
+						onSwitch={(mode, targetC) => { void pro.commitMode(mode, targetC) }}
+						onDismissWriteFault={pro.clearWriteFault}
+					/>
+				</div>
+			)}
 
 			<div className="space-y-4 py-5">
 				{status === "loading" && !state && <ReadingState />}
@@ -1482,8 +1661,10 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 										</span>
 									</div>
 									<p className="mt-2 flex items-center gap-2 text-sm font-medium">
-										<StatusGlyph tone={state.pfand_active ? "success" : "warning"} />
-										{state.pfand_active ? t`Curve running` : t`Curve stopped`}
+										<StatusGlyph tone={dynamicControl ? "success" : state.pfand_active ? "success" : "warning"} />
+										{dynamicControl
+											? t`Dynamic active`
+											: state.pfand_active ? t`Curve running` : t`Curve stopped`}
 									</p>
 									{(!state.level_read || !state.pkg_temp_read) && (
 										<div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -1500,49 +1681,55 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 								</div>
 
 								<div className="flex flex-col gap-4 border-t border-border pt-4">
-									<div className="flex flex-col gap-3">
-										<ModeSwitch
-											manual={manual}
-											busy={written.busy}
-											onAuto={() => manual && setArmed(modeIntent("auto"))}
-											onManual={() => !manual && setArmed(modeIntent("manual"))}
-										/>
-										{!manual && (
-											<p className="text-xs text-muted-foreground">
-												{t`The curve daemon is in control. Switch to manual before setting a duty by hand.`}
-											</p>
-										)}
-									</div>
-
-									{/* The ladder and its write button exist only when they can be
-									    used. With pfand in control every control here was rendered
-									    disabled — a 112px ladder, a 36px button and an 8px gap that
-									    could not be operated, on every view of a card whose job is
-									    the reading above. Manual mode still gets the full surface. */}
-									{manual && (
+									{/* These are LEGACY ladder controls (POST /level, /mode). They are
+									    only valid while the step-curve daemon owns the fan. In target
+									    mode pfand-target is the sole writer; showing them would let a
+									    click write /dev/pfanctl behind its back. */}
+									{ladderWritable ? (
 										<>
-											<DutyLadder
-												appliedName={OUTCOME_TEXT.appliedDuty}
-												appliedLabel={fanLevelLabel(state)}
-												appliedLevel={state.level_read ? state.level : null}
-												target={targetDuty}
-												disabled={written.busy}
-												onChange={setTargetDuty}
-											/>
-
-											<div className="flex justify-end">
-												<Button
-													className="w-full sm:w-auto"
-													disabled={written.busy}
-													onClick={() => setArmed({ kind: "level", level: targetDuty })}
-												>
-													{t`Write this duty to the firmware`}
-												</Button>
+											<div className="flex flex-col gap-3">
+												<ModeSwitch
+													manual={manual}
+													busy={written.busy}
+													onAuto={() => manual && setArmed(modeIntent("auto"))}
+													onManual={() => !manual && setArmed(modeIntent("manual"))}
+												/>
+												{!manual && (
+													<p className="text-xs text-muted-foreground">
+														{t`The curve daemon is in control. Switch to manual before setting a duty by hand.`}
+													</p>
+												)}
 											</div>
+
+											{manual && (
+												<>
+													<DutyLadder
+														appliedName={OUTCOME_TEXT.appliedDuty}
+														appliedLabel={fanLevelLabel(state)}
+														appliedLevel={state.level_read ? state.level : null}
+														target={targetDuty}
+														disabled={written.busy}
+														onChange={setTargetDuty}
+													/>
+
+													<div className="flex justify-end">
+														<Button
+															className="w-full sm:w-auto"
+															disabled={written.busy}
+															onClick={() => setArmed({ kind: "level", level: targetDuty })}
+														>
+															{t`Write this duty to the firmware`}
+														</Button>
+													</div>
+												</>
+											)}
 										</>
+									) : (
+										<p className="text-xs text-muted-foreground">
+											{t`The curve daemon owns the fan; stop it before setting a duty by hand.`}
+										</p>
 									)}
 								</div>
-
 								<RegressLine state={state} />
 							</div>
 
@@ -1553,7 +1740,8 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 										<CurvePlot
 											curve={curve}
 											tempC={state.pkg_temp_read ? state.pkg_temp_c : null}
-											active={state.pfand_active === true}
+											active={pro.state?.curve_active === true}
+											proPoint={proPoint}
 										/>
 										<div className="flex flex-wrap items-center justify-between gap-2">
 											<div className="min-w-0">
@@ -1563,7 +1751,7 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 													<p className="text-xs text-muted-foreground">{t`The daemon picks the curve up on its next restart.`}</p>
 												)}
 											</div>
-											<EditCurveSheet
+											{ladderWritable && <EditCurveSheet
 												curve={curve}
 												draft={draft}
 												onChange={setDraft}
@@ -1577,7 +1765,7 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 												onWrite={() => setArmed({ kind: "curve", curve })}
 												onRetry={setArmed}
 												onRestart={() => setArmed({ kind: "restart" })}
-											/>
+											/>}
 										</div>
 									</>
 								) : (
@@ -1623,6 +1811,6 @@ export function PlusFanTab(_props: { grid: boolean; dataEmpty: boolean }) {
 					onCancel={() => setArmed(null)}
 				/>
 			)}
-		</Card>
+			</Card>
 	)
 }

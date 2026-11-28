@@ -20,16 +20,79 @@ import type { FanState } from "@/types"
  * the source-grep suite could not do.
  */
 
-const { getFanState, setFanLevel } = vi.hoisted(() => ({
+const { getFanState, setFanLevel, getProFanState } = vi.hoisted(() => ({
 	getFanState: vi.fn(),
 	setFanLevel: vi.fn(),
+	getProFanState: vi.fn(),
 }))
 
 vi.mock("@/lib/plus-api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/plus-api")>()),
 	getFanState,
 	setFanLevel,
+	getProFanState,
 }))
+
+/** A full 22-field ladder. Present in the target fixture on purpose: the merged
+ *  card still draws the configured curve as a reference while it is not
+ *  executing, so a "no curve on record" fallback must not be what hides the
+ *  legacy write controls. */
+const CURVE = {
+	idle: 45,
+	t1: 55, t2: 65, t3: 75, t4: 85, t5: 90,
+	emerg: 95, emerg_rel: 90,
+	l0: 25, l1: 30, l2: 40, l3: 50, l4: 60, l5: 70, e: 100,
+	cap: 100, trim: 0, gain: 1, hyst: 3, dwell: 5, dead: 0, iv: 1,
+}
+
+/** The panel now reads ONE unified Pro state. Keep the existing FanState-shaped
+ *  fixtures: project them into ProFanState so every assertion below stays
+ *  meaningful without rewriting the whole suite. */
+const toPro = (f: FanState): import("@/types").ProFanState => ({
+	mode: "curve",
+	target_c: 45,
+	targets: [35, 45, 50],
+	duty_pct: f.level ?? null,
+	temp_c: f.pkg_temp_c ?? null,
+	level_read: f.level_read,
+	pkg_temp_read: f.pkg_temp_read,
+	curve: f.curve ?? null,
+	curve_active: f.pfand_active === true,
+	skeleton_pct: null,
+	delivered_pct: null,
+	live: null,
+	live_fresh: false,
+	reachable: null,
+	floor_c: null,
+	ownership: { ladder: f.pfand_active === true, target: false, timer: true },
+	health: f.health ?? "ok",
+	pfand_active: f.pfand_active === true,
+	target_active: false,
+	profile_timer_active: true,
+	ladder_active: f.pfand_active === true,
+	thermal_floor_armed: f.thermal_floor_armed ?? false,
+	breaker_open: f.breaker_open ?? false,
+	regress_pending: f.regress_pending,
+})
+
+/** Build a Pro state where the DYNAMIC controller owns the fan. Target mode is
+ *  the case B9 / P0-1 cares about: the legacy ladder writes `/level` + `/mode`,
+ *  which would race `pfand-target` for `/dev/pfanctl`, so none of those controls
+ *  may reach the DOM. `curve` intentionally stays populated — the merged card
+ *  still draws the configured ladder as a reference even while it is not
+ *  executing — so "no curve" fallbacks cannot mask a missing gate. */
+const targetProState = (): import("@/types").ProFanState => ({
+	...toPro(fanState({ curve: CURVE })),
+	mode: "target",
+	target_c: 45,
+	targets: [35, 45, 50],
+	curve_active: false,
+	ownership: { ladder: false, target: true, timer: false },
+	ladder_active: false,
+	pfand_active: false,
+	target_active: true,
+	profile_timer_active: false,
+})
 
 const LOW = FAN_DUTIES[0]
 const HIGH = FAN_DUTIES[FAN_DUTIES.length - 1]
@@ -45,6 +108,18 @@ const fanState = (over: Partial<FanState> = {}): FanState => ({
 	curve: null,
 	...over,
 })
+
+/** Render a specific unified state, bypassing the FanState projection. Waits for
+ *  the controller selector — which only mounts once `status === "ready" &&
+ *  pro.state` — so assertions never run against the first-paint loading surface. */
+const renderProState = async (next: import("@/types").ProFanState) => {
+	getProFanState.mockResolvedValue(next)
+	renderWithI18n(<PlusFanTab grid={false} dataEmpty={false} />)
+	// Both the main panel's selector heading and FanTargetPanel's fieldset
+	// legend say "Controller", so wait on all of them rather than a unique one.
+	await screen.findAllByText("Controller")
+	return screen
+}
 
 /** happy-dom does no layout, so the slider's box is all zeroes and every pointer
  *  would land on the same duty. The panel reads the box off the event target, so the
@@ -73,6 +148,8 @@ const renderPanel = (over: Partial<FanState> = {}) => {
 beforeEach(() => {
 	getFanState.mockReset()
 	setFanLevel.mockReset()
+	getProFanState.mockReset()
+	getProFanState.mockImplementation(async () => toPro(await getFanState()))
 	document.documentElement.dir = "ltr"
 })
 
@@ -219,14 +296,6 @@ describe("the duty control in a right-to-left document", () => {
 	})
 })
 
-const CURVE = {
-	idle: 45,
-	t1: 55, t2: 65, t3: 75, t4: 85, t5: 90,
-	emerg: 95, emerg_rel: 90,
-	l0: 25, l1: 30, l2: 40, l3: 50, l4: 60, l5: 70, e: 100,
-	cap: 100, trim: 0, gain: 1, hyst: 3, dwell: 5, dead: 0, iv: 1,
-}
-
 describe("the curve editor sheet", () => {
 	// The editor moved off the card because twelve numeric fields and a write row
 	// were costing ~330px of a card whose job the rest of the time is to show where
@@ -290,5 +359,97 @@ describe("the curve editor sheet", () => {
 
 		fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
 		expect(screen.queryByRole("alertdialog")).toBeNull()
+	})
+})
+
+// ---------------------------------------------------------------------------
+// B9 / P1-7: the merged single card. The source-grep guard can count
+// `<Card className="col-span-full` and `<PanelHeader`, but FanTargetPanel
+// renders through a `Wrapper` variable, so a second CardTitle inside it is
+// invisible to a grep. These assertions drive the real DOM instead.
+// ---------------------------------------------------------------------------
+describe("the merged single card", () => {
+	test("has exactly one card title, and no second 'Dynamic tuning' CardTitle", async () => {
+		await renderPanel({ curve: CURVE })
+
+		// `CardTitle` is an <h3>. One panel means one h3 card title; the
+		// "Live readings" block is an <h4> and is a section label, not a card.
+		const cardTitles = screen.queryAllByRole("heading", { level: 3 })
+		expect(cardTitles).toHaveLength(1)
+		expect(cardTitles[0]?.textContent).toBe("Fan control plane")
+
+		// The embedded FanTargetPanel must not reintroduce its standalone
+		// CardTitle. Any "Dynamic tuning" heading would be a second card.
+		expect(screen.queryByRole("heading", { name: /Dynamic tuning/i })).toBeNull()
+		expect(document.querySelectorAll("h3")).toHaveLength(1)
+	})
+
+	test("renders the 'Fan control plane' / '风扇控制平面' main title in embedded mode", async () => {
+		await renderPanel({ curve: CURVE })
+
+		// renderWithI18n activates the source locale (`en`), so the macro's
+		// English msgid is what reaches the screen. Accept the Chinese catalog
+		// value too, so the assertion survives a locale switch in the setup.
+		const titles = screen.queryAllByRole("heading", {
+			name: /Fan control plane|风扇控制平面/,
+		})
+		expect(titles).toHaveLength(1)
+		expect(titles[0]?.tagName).toBe("H3")
+	})
+
+	test("does not claim 'Curve active' before any state has been read", async () => {
+		// A pending GET leaves state=null on first paint. The old badge used
+		// `pro.state?.mode === "target" ? ... : "Curve active"`, so null was
+		// reported as an ACTIVE curve — a claim about a controller that had not
+		// even answered yet.
+		getProFanState.mockImplementation(() => new Promise(() => {}))
+		renderWithI18n(<PlusFanTab grid={false} dataEmpty={false} />)
+
+		await screen.findByText(/Reading the fan state/)
+		expect(screen.queryByText("Curve active")).toBeNull()
+		expect(screen.queryByText("Dynamic active")).toBeNull()
+		// The controller selector itself must stay off the first-paint surface.
+		expect(screen.queryByText("Controller")).toBeNull()
+	})
+})
+
+// P0-1 / B1: in target mode pfand-target is the sole writer. The legacy ladder
+// controls POST /level and /mode, which the backend guard still accepts because
+// PfandUp() only scans /proc for `pfand`, not `pfand-target`. Every one of those
+// controls must therefore be absent from the DOM, not merely disabled.
+describe("target mode hides the legacy ladder write controls", () => {
+	test("no duty slider, no 'Write this duty' button and no manual mode switch", async () => {
+		await renderProState(targetProState())
+
+		// The whole legacy actuator block is gated, so neither the slider nor
+		// the button that commits it can be reached by pointer or keyboard.
+		expect(screen.queryByRole("slider")).toBeNull()
+		expect(screen.queryByRole("button", { name: /Write this duty/i })).toBeNull()
+		expect(screen.queryByText(/Write this duty/i)).toBeNull()
+		expect(screen.queryByRole("button", { name: /^Manual$/i })).toBeNull()
+
+		// The dynamic controller is still reported as active: hiding the writes
+		// must not hide the evidence that something else owns the fan.
+		expect(screen.getAllByText(/Dynamic active/).length).toBeGreaterThan(0)
+	})
+
+	test("the curve mode default keeps the slider and its write button", async () => {
+		// Guard against over-gating: the existing 19 DOM tests use the default
+		// curve fixture (pfand_active=false -> manual=true). A gate keyed on
+		// `curve_active` would wrongly hide the ladder in manual curve mode.
+		const slider = await renderPanel({ curve: CURVE })
+		expect(slider).toBeTruthy()
+		expect(screen.getByRole("button", { name: /Write this duty/i })).toBeTruthy()
+	})
+
+	// B9 also asks target mode to hide the manual curve write ("Edit curve").
+	// The main-panel expert has NOT landed that gate yet: EditCurveSheet is
+	// still rendered unconditionally inside `{curve ? ...}`. Kept as a real
+	// `.todo` with the full assertion in its callback — do NOT weaken it to a
+	// positive assertion. Un-todo as soon as the component gates the sheet.
+	test("no 'Edit curve' button in target mode", async () => {
+		await renderProState(targetProState())
+		expect(screen.queryByRole("button", { name: /Edit curve/i })).toBeNull()
+		expect(screen.queryByText(/Edit curve/i)).toBeNull()
 	})
 })

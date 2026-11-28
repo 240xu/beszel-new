@@ -1,0 +1,1082 @@
+/* Fan control plane — compact precision-instrument surface.
+ *
+ * One card: a slim one-line state strip, then a two-column body from 1024px up
+ * (control on the left, observation on the right), then one collapsed Details
+ * row. The palette is the fork's signal orange plus an ink/paper pair and a
+ * hairline grey. Orange is only ever a FILL or a STROKE: at 2.6:1 on white it
+ * is not legible as small text, so selected and warning states pair it with ink.
+ * Every interactive control keeps a 48px minimum hit area, a visible focus ring,
+ * and a reduced-motion / forced-colors branch below.
+ *
+ * The spacing scale is 8px (0.5rem) so the selector, the ladder, the chart and
+ * the write row all sit on the same rhythm instead of drifting apart.
+ */
+
+.fcp {
+	--fcp-signal: #dc8f09;
+	--fcp-signal-ink: #7a4c00;
+	--fcp-ring: #b8770a;
+	--fcp-ink: #141821;
+	--fcp-ink-soft: #2a303b;
+	--fcp-paper: #ffffff;
+	--fcp-hairline: #e0e4ea;
+	--fcp-hairline-strong: #c8ced8;
+	--fcp-muted: #5f6673;
+	--fcp-faint: #636a78;
+	--fcp-alarm: #e06a63;
+	--fcp-alarm-ink: #a12f2a;
+	--fcp-band: #fdf2df;
+	--fcp-band-line: #f0d7ac;
+	--fcp-surface: #f5f6f8;
+	--fcp-surface-2: #eef0f4;
+	--fcp-line: #e9ebf0;
+	--fcp-grid: #edeff3;
+	--fcp-now: #444b57;
+	--fcp-selected-bg: #fff7e8;
+	--fcp-selected-ink: #7a4c00;
+	--fcp-rung-fill: #fdefd8;
+	--fcp-rung-fill-line: #f3d9a6;
+	--fcp-tag-line: #f3d3d3;
+	--fcp-focus: #b8770a;
+
+	/* Shared layer names keep one declaration site for the whole figure. */
+	--fc-accent: var(--fcp-ink);
+	--fc-band: var(--fcp-band);
+	--fc-band-edge: var(--fcp-signal);
+	--fc-now: var(--fcp-now);
+	--fc-grid: var(--fcp-grid);
+	--fc-axis: var(--fcp-muted);
+	--fc-line: var(--fcp-ink);
+	--fc-line-soft: var(--fcp-muted);
+	--fc-ink: var(--fcp-ink);
+	--fc-muted: var(--fcp-muted);
+	--fc-emerg: var(--fcp-alarm);
+	--fc-emerg-line: var(--fcp-alarm);
+	--fc-emerg-wash: var(--fcp-alarm);
+	--fc-plot-h: 128px;
+	--fc-gutter: 2.25rem;
+}
+
+.dark .fcp {
+	--fcp-signal: #f5ab33;
+	--fcp-signal-ink: #ffd27a;
+	--fcp-ring: #f5ab33;
+	--fcp-ink: #f2f4f8;
+	--fcp-ink-soft: #d6dae2;
+	--fcp-paper: #1a1e27;
+	--fcp-hairline: #363c49;
+	--fcp-hairline-strong: #4a5160;
+	--fcp-muted: #a6acb9;
+	--fcp-faint: #8f96a6;
+	--fcp-alarm: #e7847f;
+	--fcp-alarm-ink: #ff9b9b;
+	--fcp-band: #3a2d18;
+	--fcp-band-line: #5a4420;
+	--fcp-surface: #242935;
+	--fcp-surface-2: #2b313d;
+	--fcp-line: #323845;
+	--fcp-grid: #333946;
+	--fcp-now: #c9ced9;
+	--fcp-selected-bg: #3a2d18;
+	--fcp-selected-ink: #ffd27a;
+	--fcp-rung-fill: #3a2d18;
+	--fcp-rung-fill-line: #5a4420;
+	--fcp-tag-line: #6d3434;
+	--fcp-focus: #f5ab33;
+
+	--fc-band-edge: var(--fcp-signal);
+	--fc-now: var(--fcp-now);
+	--fc-grid: var(--fcp-grid);
+	--fc-axis: var(--fcp-muted);
+	--fc-line: var(--fcp-ink);
+	--fc-line-soft: var(--fcp-muted);
+	--fc-ink: var(--fcp-ink);
+	--fc-muted: var(--fcp-muted);
+	--fc-emerg: var(--fcp-alarm);
+	--fc-emerg-line: var(--fcp-alarm);
+	--fc-emerg-wash: var(--fcp-alarm);
+}
+
+.fcp {
+	background: var(--fcp-paper);
+	color: var(--fcp-ink);
+}
+
+/* 48px hit area, 3px focus ring, no colour-only meaning. */
+.fcp :is(button, select, summary, input, a):focus-visible {
+	outline: 3px solid var(--fcp-focus);
+	outline-offset: 2px;
+}
+
+/* --- header (folded into the state strip) ------------------------------- */
+.fcp-title {
+	font-size: 0.875rem;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	line-height: 1.2;
+}
+.fcp-note {
+	font-size: 0.75rem;
+	line-height: 1.5;
+	color: var(--fcp-muted);
+}
+
+/* Two columns from 1024px; one column below. The children are the control and
+   observation sections, never nested grids. */
+.fc-cols {
+	display: grid;
+	gap: 1.25rem;
+	align-items: start;
+}
+@media (min-width: 1024px) {
+	.fc-cols {
+		grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+		gap: 1.75rem;
+	}
+}
+@media (max-width: 1023px) {
+	.fc-cols {
+		grid-template-columns: 1fr;
+	}
+}
+.fcp-col {
+	min-width: 0;
+}
+
+/* --- the state line ------------------------------------------------------ */
+/* Ownership, read-back duty, package temperature and the active threshold in
+   one strip. It spans both columns because it observes for both: the mode
+   below changes it, the chart explains it. */
+.fcp-state {
+	display: grid;
+	grid-template-columns: minmax(8.5rem, auto) minmax(0, 1fr);
+	align-items: stretch;
+	margin: 0 0 0.875rem;
+	border-block: 1px solid var(--fcp-hairline);
+	background: var(--fcp-surface);
+}
+.fcp-state-identity {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	min-width: 10rem;
+	padding: 0.5rem 0.75rem;
+	border-right: 1px solid var(--fcp-hairline);
+	background: var(--fcp-paper);
+}
+.fcp-state-head {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+}
+.fcp-state-status {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	min-width: 0;
+}
+.fcp-state-value {
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--fcp-muted);
+	white-space: nowrap;
+}
+.fcp-state-stats {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) repeat(2, minmax(0, 1fr));
+	min-width: 0;
+}
+.fcp-state-stats > div {
+	min-width: 0;
+	padding: 0.5rem 0.75rem;
+	border-left: 1px solid var(--fcp-hairline);
+}
+.fcp-state-stats > div:first-child {
+	border-left: 0;
+}
+.fcp-state-stats dt {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--fcp-faint);
+}
+.fcp-state-stats dt svg {
+	flex: none;
+}
+.fcp-state-stats dd {
+	margin-top: 0.2rem;
+	font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+	font-size: 1rem;
+	font-weight: 650;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--fcp-ink);
+	white-space: nowrap;
+}
+.fcp-state-hero dd {
+	font-size: clamp(1.25rem, 1rem + 1vw, 1.5rem);
+	letter-spacing: -0.04em;
+}
+@media (max-width: 767px) {
+	.fcp-state {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.fcp-state-identity {
+		border-right: 0;
+		border-bottom: 1px solid var(--fcp-hairline);
+		padding: 0.375rem 0.625rem;
+	}
+	.fcp-state-stats > div {
+		padding: 0.5rem 0.625rem;
+	}
+	.fcp-state-stats dt {
+		letter-spacing: 0.05em;
+	}
+}
+.fc-dot-status {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--fcp-signal);
+	flex: none;
+}
+.fc-tone--danger {
+	background: var(--fcp-alarm);
+}
+.fc-tone--warning {
+	background: var(--fcp-ring);
+}
+.fc-tone--neutral {
+	background: var(--fcp-faint);
+}
+.fc-tone--success {
+	background: var(--fcp-signal);
+}
+
+/* --- one row: Curve + the three setpoints ------------------------------- */
+.fcp-mode {
+	min-width: 0;
+}
+.fc-seg-grid {
+	display: grid;
+	grid-template-columns: 1.1fr 1fr 1fr 1fr;
+	border: 1px solid var(--fcp-hairline);
+	border-radius: 0.5rem;
+	background: var(--fcp-paper);
+	overflow: hidden;
+}
+.fc-seg-grid > :not(:last-child) {
+	border-inline-end: 1px solid var(--fcp-hairline);
+}
+.fc-seg-main,
+.fc-temp {
+	min-height: 48px;
+	padding: 0.5rem 0.25rem;
+	border: 0;
+	background: transparent;
+	color: var(--fcp-muted);
+	font: 600 0.8125rem/1.2 inherit;
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+}
+.fc-seg-main:hover:not(:disabled):not([aria-checked="true"]),
+.fc-temp:hover:not(:disabled):not([aria-checked="true"]) {
+	background: color-mix(in srgb, var(--fcp-signal) 7%, transparent);
+	color: var(--fcp-ink);
+}
+.fc-seg-main[aria-checked="true"],
+.fc-temp[aria-checked="true"] {
+	background: var(--fcp-ink);
+	color: var(--fcp-paper);
+	font-weight: 650;
+}
+.fc-seg-main:disabled,
+.fc-temp:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* --- the eleven duty rungs ---------------------------------------------- */
+.fc-ladder-block {
+	margin-top: 0.875rem;
+}
+.fc-ladder-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-bottom: 0.375rem;
+}
+.fc-ladder-head .fcp-note {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-variant-numeric: tabular-nums;
+}
+.fc-ladder-gap {
+	font-variant-numeric: tabular-nums;
+	font-weight: 650;
+	color: var(--fcp-muted);
+}
+.fc-key {
+	display: inline-block;
+	flex: none;
+	width: 0.75rem;
+	height: 0;
+	border-top: 2px solid var(--fcp-ink);
+}
+.fc-key--actual {
+	width: 0.2rem;
+	height: 0.75rem;
+	border: 0;
+	background: var(--fcp-ink);
+}
+.fc-key--predict {
+	width: 0.4375rem;
+	height: 0.4375rem;
+	border: 0;
+	border-radius: 1px;
+	background: var(--fcp-signal);
+	transform: rotate(45deg);
+}
+.fc-key--ladder {
+	border-top: 2px solid var(--fcp-ink);
+}
+.fc-key--band {
+	height: 0.5rem;
+	border: 1px solid var(--fcp-band-line);
+	border-radius: 2px;
+	background: var(--fcp-band);
+}
+.fc-key--del {
+	border-top: 1px dashed var(--fcp-muted);
+}
+.fc-key--now {
+	width: 0.4375rem;
+	height: 0.4375rem;
+	border: 0;
+	border-radius: 50%;
+	background: var(--fcp-now);
+}
+
+.fc-rungs {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(11, 1fr);
+	gap: 2px;
+	min-height: 24px;
+	align-items: end;
+	padding-bottom: 0.25rem;
+	border-bottom: 1px solid var(--fcp-hairline);
+}
+.fc-rungs i {
+	height: 16px;
+	border: 1px solid var(--fcp-hairline);
+	border-radius: 2px;
+	background: var(--fcp-surface);
+	transition: background-color 160ms ease, border-color 160ms ease, height 160ms ease;
+}
+.fc-rungs i[data-fill="true"] {
+	background: var(--fcp-rung-fill);
+	border-color: var(--fcp-rung-fill-line);
+}
+.fc-rungs i[data-active="true"] {
+	height: 24px;
+	background: var(--fcp-signal);
+	border-color: var(--fcp-signal);
+}
+.fc-actual {
+	position: absolute;
+	bottom: 0.25rem;
+	width: 2px;
+	height: 32px;
+	background: var(--fcp-ink);
+	transform: translateX(-50%);
+	pointer-events: none;
+}
+.fc-diamond {
+	position: absolute;
+	top: 1px;
+	width: 9px;
+	height: 9px;
+	background: var(--fcp-signal);
+	transform: translateX(-50%) rotate(45deg);
+	border-radius: 2px;
+	box-shadow: 0 0 0 2px var(--fcp-paper);
+}
+.fc-rung-scale {
+	display: grid;
+	grid-template-columns: repeat(11, minmax(0, 1fr));
+	gap: 2px;
+	margin-top: 0.25rem;
+	font-size: 0.6875rem;
+	line-height: 1;
+	text-align: center;
+	color: var(--fcp-faint);
+	font-variant-numeric: tabular-nums;
+}
+/* 11 digit ticks cannot fit under a <340px column: keep the two ends and three
+   quartiles, and let the aria-label carry the full ladder. */
+@media (max-width: 640px) {
+	.fc-rung-scale [data-fcp="duty-tick"]:nth-child(even) {
+		visibility: hidden;
+	}
+}
+.fc-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* --- the one write path ------------------------------------------------- */
+.fc-write-block {
+	margin-top: 0.875rem;
+	padding: 0.625rem 0.75rem;
+	border: 1px solid var(--fcp-hairline);
+	border-radius: 0.5rem;
+	background: var(--fcp-surface);
+}
+.fc-write-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+.fc-write-value {
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+	color: var(--fcp-ink);
+}
+.fc-write-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+}
+.fc-range {
+	width: 100%;
+	min-height: 48px;
+	margin: 0;
+	accent-color: var(--fcp-signal);
+}
+.fc-write {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	padding: 0.5rem 0.875rem;
+	border: 0;
+	border-radius: 0.375rem;
+	background: var(--fcp-ink);
+	color: var(--fcp-paper);
+	font: 600 0.75rem/1.3 inherit;
+	letter-spacing: 0.01em;
+	text-align: center;
+	cursor: pointer;
+	transition: opacity 140ms ease, transform 140ms ease;
+}
+.fc-write:hover:not(:disabled) {
+	opacity: 0.9;
+}
+.fc-write:active:not(:disabled) {
+	transform: translateY(1px);
+}
+.fc-write:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+.fcp-hint {
+	margin-top: 0.5rem;
+	font-size: 0.75rem;
+	line-height: 1.45;
+	color: var(--fcp-muted);
+}
+
+/* --- right: the small black line chart ---------------------------------- */
+.fc-plotbox {
+	border-top: 1px solid var(--fcp-hairline);
+	padding-top: 0.75rem;
+}
+.fc-chart {
+	margin-top: 0;
+}
+.fc-axes {
+	display: grid;
+	grid-template-columns: var(--fc-gutter) minmax(0, 1fr);
+	column-gap: 0.5rem;
+}
+.fc-y {
+	position: relative;
+	grid-column: 1;
+	grid-row: 1;
+	height: var(--fc-plot-h);
+}
+.fc-y span {
+	position: absolute;
+	right: 0;
+	transform: translateY(50%);
+	font-size: 0.6875rem;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--fcp-faint);
+}
+.fc-plot {
+	position: relative;
+	grid-column: 2;
+	grid-row: 1;
+	height: var(--fc-plot-h);
+	border-left: 1px solid var(--fcp-hairline);
+	border-bottom: 1px solid var(--fcp-hairline);
+}
+.fc-plot svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+.fc-grid {
+	stroke: var(--fc-grid);
+	stroke-width: 1;
+}
+.fc-emerg {
+	fill: var(--fcp-alarm);
+	opacity: 0.08;
+}
+.fc-emerg-line {
+	stroke: var(--fcp-alarm);
+	stroke-width: 1;
+	stroke-dasharray: 3 2;
+	opacity: 0.9;
+}
+.fc-band {
+	fill: var(--fc-band);
+	stroke: none;
+}
+.fc-band-edge {
+	fill: none;
+	stroke: var(--fc-band-edge);
+	stroke-width: 1;
+	opacity: 0.35;
+}
+.fc-delivered {
+	fill: none;
+	stroke: var(--fc-muted);
+	stroke-width: 1;
+	stroke-dasharray: 2 2;
+	opacity: 0.8;
+}
+.fc-ladder {
+	fill: none;
+	stroke: var(--fc-accent);
+	stroke-width: 1.75;
+	stroke-linejoin: miter;
+	stroke-linecap: butt;
+}
+.fc-guide {
+	stroke: var(--fc-line-soft);
+	stroke-width: 1;
+	stroke-dasharray: 2 3;
+	opacity: 0.5;
+}
+
+/* Grey ellipse + bubble. Both are HTML so a stretched viewBox cannot distort
+   the type. The bubble is clamped in JS so it never leaves the plot. */
+.fc-dot {
+	position: absolute;
+	width: 14px;
+	height: 9px;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	background: var(--fc-now);
+	box-shadow: 0 0 0 2px var(--fcp-paper);
+	pointer-events: none;
+}
+.fc-badge {
+	position: absolute;
+	padding: 0.125rem 0.375rem;
+	border-radius: 0.375rem;
+	background: var(--fc-ink);
+	color: var(--fcp-paper);
+	font-size: 0.6875rem;
+	font-weight: 650;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.fc-emerg-tag {
+	position: absolute;
+	top: 0.375rem;
+	right: 0.375rem;
+	padding: 0.0625rem 0.3125rem;
+	border: 1px solid var(--fcp-tag-line);
+	border-radius: 0.25rem;
+	background: var(--fcp-paper);
+	font-size: 0.6875rem;
+	font-weight: 650;
+	color: var(--fcp-alarm-ink);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.fc-x {
+	position: relative;
+	grid-column: 2;
+	grid-row: 2;
+	height: 1rem;
+	margin-top: 0.25rem;
+}
+.fc-x-tick {
+	position: absolute;
+	top: 0.125rem;
+	transform: translateX(-50%);
+	font-size: 0.6875rem;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	color: var(--fcp-faint);
+	white-space: nowrap;
+}
+.fc-x-tick--start {
+	transform: translateX(0);
+}
+.fc-x-tick--center {
+	transform: translateX(-50%);
+}
+.fc-x-tick--end {
+	transform: translateX(-100%);
+}
+
+.fc-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.75rem;
+	margin-top: 0.375rem;
+	font-size: 0.6875rem;
+	color: var(--fcp-muted);
+}
+.fc-legend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3125rem;
+}
+
+/* --- live strip -------------------------------------------------------- */
+.fc-live {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.75rem;
+	margin-top: 0.375rem;
+	padding-top: 0.375rem;
+	border-top: 1px solid var(--fcp-line);
+	font-size: 0.6875rem;
+	color: var(--fcp-muted);
+	font-variant-numeric: tabular-nums;
+}
+.fc-live b {
+	color: var(--fcp-ink);
+	font-weight: 600;
+}
+.fc-live-head {
+	font-weight: 600;
+}
+.fc-unreachable {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	margin-top: 0.375rem;
+	font-size: 0.6875rem;
+	color: var(--fcp-alarm-ink);
+}
+
+/* --- details ----------------------------------------------------------- */
+.fc-details {
+	margin-top: 0.75rem;
+	padding-top: 0.25rem;
+	border-top: 1px solid var(--fcp-hairline);
+	font-size: 0.75rem;
+	color: var(--fcp-muted);
+}
+.fc-summary {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-height: 48px;
+	cursor: pointer;
+	list-style: none;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--fc-ink);
+}
+.fc-summary::-webkit-details-marker {
+	display: none;
+}
+.fc-chevron {
+	transition: transform 140ms ease;
+}
+.fc-details-body {
+	margin-top: 0.375rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+.fc-fields {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.375rem 0.875rem;
+}
+@media (max-width: 640px) {
+	.fc-fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+.fc-fields > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	border-bottom: 1px dotted var(--fcp-line);
+	padding: 0.1875rem 0;
+}
+.fc-fields dt {
+	text-transform: lowercase;
+}
+.fc-fields dd {
+	font-weight: 600;
+	color: var(--fc-ink);
+	font-variant-numeric: tabular-nums;
+}
+.fcp-fault {
+	display: block;
+	margin-top: 0.375rem;
+	font-size: 0.75rem;
+	color: var(--fcp-alarm-ink);
+}
+.fcp-retry {
+	min-height: 48px;
+	min-width: 4.5rem;
+}
+
+/* --- motion ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+	.fcp *,
+	.fcp *::before,
+	.fcp *::after {
+		transition: none !important;
+		animation: none !important;
+	}
+	.fcp .fc-chevron,
+	.fcp .rotate-180 {
+		transform: none !important;
+	}
+}
+
+@media (forced-colors: active) {
+	.fcp {
+		forced-color-adjust: auto;
+	}
+	.fc-ladder {
+		stroke: CanvasText;
+	}
+	.fc-band,
+	.fc-emerg {
+		fill: Canvas;
+	}
+	.fc-grid,
+	.fc-guide,
+	.fc-band-edge,
+	.fc-delivered,
+	.fc-emerg-line {
+		stroke: CanvasText;
+	}
+	.fc-dot {
+		background: Highlight;
+		forced-color-adjust: none;
+	}
+	.fc-badge {
+		background: Highlight;
+		color: HighlightText;
+	}
+	.fc-rungs i {
+		border: 1px solid CanvasText;
+		background: Canvas;
+	}
+	.fc-rungs i[data-active="true"] {
+		background: Highlight;
+		forced-color-adjust: none;
+	}
+	.fc-actual {
+		background: CanvasText;
+	}
+	.fc-diamond {
+		background: Highlight;
+		transform: translateX(-50%) rotate(45deg);
+		forced-color-adjust: none;
+	}
+	.fc-write {
+		background: ButtonFace;
+		color: ButtonText;
+		border: 1px solid ButtonText;
+	}
+	.fc-seg-main[aria-checked="true"],
+	.fc-temp[aria-checked="true"] {
+		border-color: Highlight;
+		color: HighlightText;
+		background: Canvas;
+		box-shadow: inset 0 0 0 2px Highlight;
+	}
+}
+
+/* ==========================================================================
+ * Compact instrument card (redesign 2026-11-28)
+ *
+ * The card is sized to the Extended metrics card beside it, not to its own
+ * content: one height token, a flex column, and `margin-top:auto` on the
+ * selector so the control sits on the same baseline as its neighbour. Anything
+ * that cannot fit is in the Details dialog — it must never grow this card.
+ * ========================================================================== */
+
+.fcp {
+	--fcp-card-h: 21.5rem; /* 344px, shared with the Extended metrics card */
+	--fc-plot-h: 6.5rem; /* was clamp(13rem, 10rem + 8vw, 19rem) */
+	--fc-curve-stroke: 2px;
+	--fc-band-fill: color-mix(in srgb, var(--fcp-signal) 12%, transparent);
+	--fc-dot-r: 3.6px;
+	--fc-guide: color-mix(in srgb, var(--fcp-ink) 28%, transparent);
+
+	display: flex;
+	flex-direction: column;
+	height: var(--fcp-card-h);
+	min-height: var(--fcp-card-h);
+	gap: 0;
+}
+
+/* Head: identity + one status chip + the button into Details. */
+.fcp-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	min-height: 3rem;
+	margin-bottom: 0.25rem;
+}
+.fcp-head-id {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+.fcp-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--fcp-hairline-strong);
+	border-radius: var(--fcp-radius);
+	background: var(--fcp-surface);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--fcp-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.fcp-details-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--fcp-hit, 48px);
+	min-height: var(--fcp-hit, 48px);
+	padding: 0 0.75rem;
+	border: 1px solid var(--fcp-hairline-strong);
+	border-radius: var(--fcp-radius);
+	background: var(--fcp-paper);
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--fcp-ink-soft);
+	cursor: pointer;
+	transition: background-color var(--fcp-dur, 160ms) var(--fcp-ease, ease);
+}
+.fcp-details-btn:hover {
+	background: var(--fcp-surface);
+}
+.fcp-details-btn:focus-visible {
+	outline: 2px solid var(--fcp-focus);
+	outline-offset: 2px;
+}
+
+/* Readout: the read-back duty is the only number that gets the hero size. */
+.fcp-state {
+	display: block;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+.fcp-state-stats {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.875rem;
+}
+.fcp-state-stats > div {
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.fcp-state-stats dt {
+	font-size: 0.6875rem;
+	letter-spacing: 0.06em;
+}
+.fcp-state-hero dd {
+	font-size: 2.75rem; /* 44px */
+	line-height: 0.95;
+}
+.fcp-state-temp dd {
+	font-size: 1.75rem; /* 28px */
+	line-height: 1;
+	color: var(--fcp-ink-soft);
+}
+.fcp-state-target {
+	margin-left: auto;
+	text-align: right;
+}
+.fcp-state-target dd {
+	font-size: 0.875rem;
+	color: var(--fcp-muted);
+}
+
+/* The mini chart carries shape only; the numbers live above it. */
+.fc-plotbox {
+	flex: 0 0 auto;
+	margin-top: auto;
+	padding-top: 0.25rem;
+	border-top: 0;
+}
+.fc-plotbox .fc-chart {
+	margin: 0;
+}
+.fc-y {
+	height: var(--fc-plot-h);
+}
+.fc-plot {
+	height: var(--fc-plot-h);
+	border-left: 0;
+	border-bottom: 1px solid var(--fcp-hairline);
+}
+.fc-plot .fc-grid {
+	display: none; /* no stacked grid rules */
+}
+
+/* Curve: one solid stroke, a 12% band, a small dot with a hairline guide. */
+.fc-ladder {
+	fill: none;
+	stroke: var(--fc-line);
+	stroke-width: var(--fc-curve-stroke);
+	stroke-linejoin: miter;
+	stroke-linecap: butt;
+	vector-effect: non-scaling-stroke;
+}
+.fc-band {
+	fill: var(--fc-band-fill);
+	opacity: 1;
+}
+.fc-band-edge {
+	stroke: none;
+}
+.fc-guide {
+	stroke: var(--fc-guide);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+.fc-dot {
+	r: var(--fc-dot-r);
+	fill: var(--fcp-signal);
+	stroke: var(--fcp-paper);
+	stroke-width: 1.5;
+}
+.fc-emerg-tag {
+	font-size: 0.625rem;
+	letter-spacing: 0.04em;
+}
+
+/* Selector pinned to the card's bottom edge, on the neighbour's baseline. */
+.fcp-mode {
+	margin-top: 0.5rem;
+}
+.fcp-mode [role="radiogroup"] {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0;
+	width: 100%;
+	border: 1px solid var(--fcp-hairline-strong);
+	border-radius: var(--fcp-radius);
+	overflow: hidden;
+	background: var(--fcp-paper);
+}
+.fcp-mode [role="radio"] {
+	min-height: var(--fcp-hit, 48px);
+	border: 0;
+	border-left: 1px solid var(--fcp-hairline);
+	border-radius: 0;
+	background: transparent;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--fcp-ink-soft);
+}
+.fcp-mode [role="radio"]:first-child {
+	border-left: 0;
+}
+.fcp-mode [role="radio"][aria-checked="true"] {
+	background: var(--fcp-selected-bg);
+	color: var(--fcp-selected-ink);
+	box-shadow: inset 0 -2px 0 var(--fcp-signal);
+}
+
+.fcp-hint {
+	margin-top: 0.25rem;
+	font-size: 0.6875rem;
+}
+
+/* Details dialog: reference material, scrolls, never resizes the card. */
+.fc-details-body {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+}
+.fc-details-body .fc-ladder-block {
+	border-top: 0;
+	padding-top: 0;
+}
+
+@media (max-width: 720px) {
+	.fcp {
+		height: auto;
+		min-height: var(--fcp-card-h);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fcp-details-btn {
+		transition: none;
+	}
+}

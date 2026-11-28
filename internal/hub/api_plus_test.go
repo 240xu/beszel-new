@@ -324,6 +324,10 @@ func TestPlusFanRoutesRefuseEveryoneButAnAdmin(t *testing.T) {
 		{"level", http.MethodPost, "/api/plus/fan/level", map[string]any{"level": 70, "confirm": true}},
 		{"mode", http.MethodPost, "/api/plus/fan/mode", map[string]any{"mode": "manual", "confirm": true}},
 		{"curve", http.MethodPost, "/api/plus/fan/curve", curveBody()},
+		{"target state", http.MethodGet, "/api/plus/fan/target", nil},
+		{"target write", http.MethodPost, "/api/plus/fan/target", map[string]any{"mode": "target", "target_c": 45, "confirm": true}},
+		{"pro state", http.MethodGet, "/api/plus/fan/pro/state", nil},
+		{"pro mode", http.MethodPost, "/api/plus/fan/pro/mode", map[string]any{"mode": "target", "target_c": 45, "confirm": true}},
 	} {
 		for _, role := range []string{"", "plain", "readonly"} {
 			t.Run(fmt.Sprintf("%s as %s", ep.name, orAnonymous(role)), func(t *testing.T) {
@@ -516,6 +520,8 @@ func TestEveryWriteRouteInsistsOnConfirm(t *testing.T) {
 		{"level", "/api/plus/fan/level", map[string]any{"level": 70}},
 		{"mode", "/api/plus/fan/mode", map[string]any{"mode": "manual"}},
 		{"curve", "/api/plus/fan/curve", withConfirm(curveBody(), false)},
+		{"target", "/api/plus/fan/target", map[string]any{"mode": "target", "target_c": 45}},
+		{"pro mode", "/api/plus/fan/pro/mode", map[string]any{"mode": "target", "target_c": 45}},
 	} {
 		t.Run(ep.name, func(t *testing.T) {
 			h := newFanHarness(t)

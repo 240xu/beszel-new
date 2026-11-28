@@ -1,4 +1,14 @@
-import type { FanAuditTrail, FanCurve, FanMode, FanModeResult, FanState } from "@/types"
+import type {
+	FanAuditTrail,
+	FanCurve,
+	FanMode,
+	FanModeResult,
+	FanState,
+	FanTargetMode,
+	FanTargetState,
+	ProFanModeRequest,
+	ProFanState,
+} from "@/types"
 import { readFanRefusal } from "@/lib/plus-refusals"
 
 /** What a fan write reports back. `applied` means "in force now", never
@@ -121,5 +131,45 @@ export function saveCurve(curve: FanCurve, confirm: boolean): Promise<CurveSaveR
 	return request<CurveSaveResult>("/api/plus/fan/curve", {
 		method: "POST",
 		body: JSON.stringify(buildCurvePayload(curve, confirm)),
+	})
+}
+
+// --- Pro unified control plane ---------------------------------------------
+// The single authority for the whole fan surface. One GET carries the applied
+// duty, the package temperature, the configured ladder, the controller
+// ownership, the dynamic sample and the health flags. Two cards polling two
+// endpoints could disagree with each other; nothing above this layer may fetch
+// /state or /target any more.
+export function getProFanState(): Promise<ProFanState> {
+	return request<ProFanState>("/api/plus/fan/pro/state")
+}
+
+/** Switch curve <-> target(35/45/50). `confirm` is required and has no default:
+ *  this is a physical instruction; the server refuses an unconfirmed one. The
+ *  answer is a freshly built unified state, so the panel never has to guess
+ *  whether the handover landed. */
+export function setProFanMode(req: ProFanModeRequest): Promise<ProFanState> {
+	return request<ProFanState>("/api/plus/fan/pro/mode", {
+		method: "POST",
+		body: JSON.stringify(req),
+	})
+}
+
+// --- target mode (legacy, retained for older hubs) --------------------------
+// The three selectable setpoints are the machine's expected dissipation
+// temperatures. The server owns this list (it validates the write), so the
+// panel renders `targets` from the response rather than hard-coding it here.
+export function getFanTarget(): Promise<FanTargetState> {
+	return request<FanTargetState>("/api/plus/fan/target")
+}
+
+export function setFanTarget(
+	mode: FanTargetMode,
+	targetC: number | undefined,
+	confirm: boolean
+): Promise<FanTargetState> {
+	return request<FanTargetState>("/api/plus/fan/target", {
+		method: "POST",
+		body: JSON.stringify({ mode, target_c: mode === "target" ? targetC : undefined, confirm }),
 	})
 }

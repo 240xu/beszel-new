@@ -1,0 +1,185 @@
+/* ---------------------------------------------------------------------------
+   fan-curve-plot.css — visual language for the Pro fan control plane curve.
+
+   The plot used to be five near-identical grey strokes on a stretched SVG.
+   This file gives each concept a distinct semantic token so the picture can be
+   read without the caption:
+
+     skeleton   configured step ladder  (quiet, dashed, low contrast)
+     envelope   trim/gain band         (very light fill, hairline edge)
+     delivered  continuous control law (solid, accent, higher contrast)
+     live       duty read back now     (high contrast dot + halo + bubble)
+     emergency  latch zone             (faint red wash)
+
+   Colors are CSS variables so the same drawing works in both themes and can be
+   overridden by a host theme without touching the component. All strokes use
+   `vector-effect: non-scaling-stroke` in the JSX, so the 100x40 viewBox can be
+   stretched without changing line weight.
+   --------------------------------------------------------------------------- */
+
+:root {
+	--fcp-grid: hsl(220 10% 50% / 0.13);
+	--fcp-axis: hsl(220 10% 45% / 0.38);
+	--fcp-skeleton: hsl(220 9% 52% / 0.75);
+	--fcp-envelope-fill: hsl(38 92% 50% / 0.11);
+	--fcp-envelope-edge: hsl(38 92% 45% / 0.32);
+	--fcp-delivered: hsl(38 92% 42%);
+	--fcp-live: hsl(220 18% 12%);
+	--fcp-live-halo: hsl(38 92% 50% / 0.22);
+	--fcp-bubble-bg: hsl(0 0% 100%);
+	--fcp-bubble-fg: hsl(220 20% 11%);
+	--fcp-bubble-border: hsl(220 12% 82%);
+	--fcp-emergency-fill: hsl(0 66% 50% / 0.07);
+	--fcp-emergency-line: hsl(0 66% 45% / 0.6);
+	--fcp-preview: hsl(220 9% 52% / 0.55);
+}
+
+.dark {
+	--fcp-grid: hsl(220 10% 70% / 0.12);
+	--fcp-axis: hsl(220 10% 68% / 0.32);
+	--fcp-skeleton: hsl(220 9% 68% / 0.7);
+	--fcp-envelope-fill: hsl(38 92% 55% / 0.13);
+	--fcp-envelope-edge: hsl(38 92% 60% / 0.34);
+	--fcp-delivered: hsl(38 92% 62%);
+	--fcp-live: hsl(220 10% 98%);
+	--fcp-live-halo: hsl(38 92% 60% / 0.26);
+	--fcp-bubble-bg: hsl(220 12% 14%);
+	--fcp-bubble-fg: hsl(220 10% 96%);
+	--fcp-bubble-border: hsl(220 10% 32%);
+	--fcp-emergency-fill: hsl(0 66% 55% / 0.11);
+	--fcp-emergency-line: hsl(0 66% 62% / 0.65);
+	--fcp-preview: hsl(220 9% 68% / 0.55);
+}
+
+/* The plot box is `position: relative` so the value bubble can be placed with
+   percentages that match the SVG's own coordinate system exactly. */
+.fcp-plot {
+	position: relative;
+	width: 100%;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.fcp-plot svg {
+	display: block;
+	width: 100%;
+	height: var(--fan-plot-h);
+	overflow: visible;
+}
+
+.fcp-emergency-zone { fill: var(--fcp-emergency-fill); }
+.fcp-emergency-line { stroke: var(--fcp-emergency-line); }
+.fcp-grid { stroke: var(--fcp-grid); }
+.fcp-axis { stroke: var(--fcp-axis); }
+.fcp-edge { stroke: var(--fcp-grid); }
+.fcp-envelope { fill: var(--fcp-envelope-fill); stroke: var(--fcp-envelope-edge); }
+.fcp-delivered { stroke: var(--fcp-delivered); }
+.fcp-skeleton { stroke: var(--fcp-skeleton); }
+.fcp-crosshair { stroke: var(--fcp-skeleton); }
+.fcp-halo { fill: var(--fcp-live-halo); }
+.fcp-dot { fill: var(--fcp-live); stroke: var(--fcp-bubble-bg); }
+.fcp-preview-label { color: var(--fcp-preview); }
+
+/* The operating-point bubble is HTML, never SVG <text>: the plot uses
+   preserveAspectRatio="none", so any glyph inside the viewBox is stretched
+   horizontally by the card's aspect ratio. */
+.fcp-bubble {
+	position: absolute;
+	z-index: 2;
+	padding: 0.125rem 0.4rem;
+	border: 1px solid var(--fcp-bubble-border);
+	border-radius: 0.375rem;
+	background: var(--fcp-bubble-bg);
+	color: var(--fcp-bubble-fg);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1.25;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+	box-shadow: 0 1px 3px hsl(220 14% 7% / 0.12);
+}
+
+/* Compact meta strip: three facts, one line, no wall of <dl> rows. */
+.fcp-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.625rem;
+}
+
+.fcp-meta > span + span::before {
+	content: "·";
+	margin-inline-end: 0.625rem;
+	color: var(--fcp-axis);
+}
+
+/* Primary readout: the one number the operator came for. */
+.fcp-readout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.fcp-readout-value {
+	font-size: 1.375rem;
+	font-weight: 650;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	font-variant-numeric: tabular-nums;
+	color: var(--fcp-live);
+}
+
+.fcp-deviation {
+	padding: 0.0625rem 0.375rem;
+	border: 1px solid var(--fcp-envelope-edge);
+	border-radius: 999px;
+	background: var(--fcp-envelope-fill);
+	color: var(--fcp-delivered);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Emergency temperature marker on the temperature ruler. */
+.fcp-emerg-tick {
+	color: var(--fcp-emergency-line);
+	font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fcp-bubble,
+	.fcp-dot,
+	.fcp-halo {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+@media (forced-colors: active) {
+	.fcp-envelope,
+	.fcp-emergency-zone { fill: Canvas; }
+	.fcp-skeleton,
+	.fcp-delivered,
+	.fcp-emergency-line,
+	.fcp-grid,
+	.fcp-axis { stroke: CanvasText; }
+	.fcp-dot,
+	.fcp-halo { fill: Highlight; }
+	.fcp-bubble {
+		background: Canvas;
+		color: CanvasText;
+		border-color: CanvasText;
+	}
+}
+
+/* Hairline trim envelope boundary: quieter than the delivered line, so the
+   band reads as a soft region rather than four competing dashed strokes. */
+.fcp-envelope-edge { stroke: var(--fcp-envelope-edge); }
+
+/* Figure shell: a slightly softer surface than the card so the plot reads as
+   one instrument rather than a bordered box floating inside another box. */
+.fcp-figure {
+	background: color-mix(in srgb, var(--card) 82%, var(--muted) 18%);
+}

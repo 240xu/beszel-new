@@ -2,8 +2,26 @@ import type { FanCurve, FanMode, FanModeResult, FanState } from "@/types"
 import { FAN_SAVE_STATUS, UnreadableResponseError, type CurveSaveResult, saveCurve, setFanLevel, setFanMode } from "@/lib/plus-api"
 import { FanApiError, type FanBodyReason, type FanRejectCode } from "@/lib/plus-refusals"
 import { UNKNOWN } from "@/lib/plus-metrics"
+import {
+	curveEnvelopeMath,
+	curveNextEdge,
+	safeCurveDomain,
+	thinTicks,
+	trimDuty,
+	type CurveEnvelopeMath,
+	type CurveEnvelopeSample,
+	type EnvelopeDomain,
+} from "@/lib/fan-curve-envelope"
 
 export type { CurveSaveResult }
+export type {
+	CurveEnvelopeMath,
+	CurveEnvelopeSample,
+	CurveTransition,
+	EnvelopeDomain,
+	CurveNextEdge,
+} from "@/lib/fan-curve-envelope"
+export { centerOf, curveEnvelopeMath, curveNextEdge, curveTransitions, safeCurveDomain, thinTicks, trimDuty } from "@/lib/fan-curve-envelope"
 
 /** The mode route has no curve to put in force, so it answers in another shape —
  *  but it does answer: a write that returns nothing can never be stated. */
@@ -344,10 +362,21 @@ export interface OperatingPoint {
 	dutyPct: number
 	/** Index into `curveBands`, or -1 if the point is above every band. */
 	bandIndex: number
-	/** The next band edge, or null when the emergency duty already applies. */
+	/** The next band edge, or null when the emergency duty already applies.
+	 *  KEPT for backward compatibility. This is the edge of the NEXT BAND, and
+	 *  for the last band it points past the axis because `curveBands` merges the
+	 *  tail: prefer `nextAtC` for anything shown to an operator. */
 	nextEdgeC: number | null
 	/** The duty the next band asks for, or null at the top of the curve. */
 	nextDutyPct: number | null
+	/** First whole degree at which the duty actually changes, or null at the top.
+	 *  Corrected: 62C in a band ending at 65 jumps at 66C, not at 73C. */
+	nextAtC: number | null
+	/** The duty that jump lands on, or null. */
+	nextActualDutyPct: number | null
+	/** The duty pfand converges to here once its trim has settled (proportional
+	 *  term applied, [25, CAP] clamp). Equals `dutyPct` with TRIM=0/GAIN=0. */
+	deliveredPct: number
 }
 
 export function operatingPoint(curve: FanCurve, tempC: number | null): OperatingPoint | null {
@@ -356,12 +385,207 @@ export function operatingPoint(curve: FanCurve, tempC: number | null): Operating
 	const dutyPct = dutyAt(curve, tempC)
 	const bandIndex = bands.findIndex((band) => tempC <= band.toC)
 	const next = bandIndex >= 0 ? bands[bandIndex + 1] : undefined
+	const corrected = curveNextEdge(curve, tempC)
 	return {
 		tempC,
 		dutyPct,
 		bandIndex,
 		nextEdgeC: next ? next.toC + 1 : null,
 		nextDutyPct: next ? next.dutyPct : null,
+		nextAtC: corrected ? corrected.atC : null,
+		nextActualDutyPct: corrected ? corrected.duty : null,
+		deliveredPct: trimDuty(curve, tempC, dutyPct),
+	}
+}
+
+/** Options for the two hand-drawn rulers. Every field is optional: the
+ *  zero-argument form is byte-for-byte the behaviour the panel and the existing
+ *  tests already rely on. Overlap thinning needs geometry (or an explicit
+ *  minimum gap) -- without a pixel width there is no honest definition of
+ *  "too close", so a bare call keeps every distinct value. */
+export interface TickOptions {
+	/** Minimum distance in DEGREES CELSIUS between two temperature labels. */
+	minTempGap?: number
+	/** Minimum distance in DUTY PERCENT between two duty labels. */
+	minDutyGap?: number
+	/** Plot width in CSS pixels; with `minLabelPx` derives the temperature gap
+	 *  from the axis span. Supply this from the SVG's measured width to get
+	 *  automatic de-overlap that scales with the card. */
+	widthPx?: number
+	/** Plot height in CSS pixels; derives the duty gap over the 0..100 ruler. */
+	heightPx?: number
+	/** Smallest legible distance between two labels, in CSS pixels (default 28). */
+	minLabelPx?: number
+	/** Include the trim envelope's extreme duties in the duty ruler. Off by
+	 *  default so the vertical ruler stays the quiet seven-value set. */
+	includeTrim?: boolean
+}
+
+function positive(value: number | undefined): number {
+	return Number.isFinite(value) && (value ?? 0) > 0 ? (value as number) : 0
+}
+
+/** The label spacing a given plot size actually affords, in ruler units.
+ *  `widthPx` converts through the temperature span; `heightPx` converts through
+ *  the fixed 0..100 duty axis. Explicit minima win when larger. No geometry and
+ *  no explicit gap yields exactly 0, which means "no thinning". */
+export function tickGap(options: TickOptions = {}, spanC = 100): { tempGap: number; dutyGap: number } {
+	const labelPx = positive(options.minLabelPx) || 28
+	const widthPx = positive(options.widthPx)
+	const heightPx = positive(options.heightPx)
+	const span = positive(spanC) || 100
+	const fromWidth = widthPx > 0 ? (labelPx / widthPx) * span : 0
+	const fromHeight = heightPx > 0 ? (labelPx / heightPx) * 100 : 0
+	const round3 = (value: number) => Math.round(value * 1000) / 1000
+	return {
+		tempGap: round3(Math.max(positive(options.minTempGap), fromWidth)),
+		dutyGap: round3(Math.max(positive(options.minDutyGap), fromHeight)),
+	}
+}
+
+/** Tick marks for the temperature axis, in whole degrees, deduplicated.
+ *
+ *  The plot is hand-drawn SVG with no chart library, so without an explicit
+ *  ruler a reader cannot tell which band edge sits at which temperature: the
+ *  only labels were in the caption below. Ticks are the band edges themselves
+ *  plus the axis ends, which is exactly the set of temperatures the curve can
+ *  change at -- a denser ruler would imply resolution WantFor does not have.
+ *
+ *  The temperature ruler is absolutely positioned by percentage, so edges that
+ *  sit close together (e.g. a crowded or degenerating curve) print their labels
+ *  on top of each other. Passing `minTempGap` or `widthPx` thins them by
+ *  `thinTicks`, always keeping the top end. The bare call keeps every distinct
+ *  value, unchanged. */
+export function curveTicks(curve: FanCurve, options: TickOptions = {}): number[] {
+	const { minC, maxC } = curveAxis(curve)
+	const edges = [minC, curve.idle, curve.t1, curve.t2, curve.t3, curve.t4, curve.t5, curve.emerg, maxC]
+	const all = [...new Set(edges.map((v) => Math.round(v)))]
+		.filter((v) => Number.isFinite(v) && v >= minC && v <= maxC)
+		.sort((a, b) => a - b)
+	return thinTicks(all, tickGap(options, maxC - minC).tempGap)
+}
+
+/** The duty steps the firmware actually runs, ascending, for the vertical ruler.
+ *
+ *  A continuous 0..100 axis would suggest the fan has arbitrary resolution. This
+ *  chassis does have fine-grained control (1..120), but a CURVE can only band on
+ *  six values and the drawable duties are those six plus the emergency duty.
+ *
+ *  Improvements over the old seven-value set, all backward compatible:
+ *   - a wholly flat curve (every L AND E equal) still gets a readable ruler:
+ *     the lone value is bracketed by 0% and 100%, so the flat tread has a scale;
+ *   - `includeTrim` optionally names the trim envelope's extreme duties, the
+ *     duties the daemon can actually deliver between the skeleton steps;
+ *   - `minDutyGap` / `heightPx` thin cramped labels via `thinTicks`, keeping the
+ *     emergency duty. A bare call keeps every distinct value, unchanged.
+ *
+ *  Non-finite and out-of-0..100 duties are dropped rather than poisoning the
+ *  sort, so a malformed curve still yields a drawable, finite ruler. */
+export function curveDutyTicks(curve: FanCurve, options: TickOptions = {}): number[] {
+	const duties = [curve.l0, curve.l1, curve.l2, curve.l3, curve.l4, curve.l5, curve.e]
+	const skeleton = [...new Set(duties)].filter((d) => Number.isFinite(d) && d >= 0 && d <= 100)
+	const single = skeleton.length === 1
+
+	// A flat curve has no visible step to hang a ruler on. Bracket the lone duty
+	// with the two frame ends so a reader sees it is deliberately flat.
+	let ticks: number[] = single ? [...skeleton, 0, 100] : [...skeleton]
+	if (options.includeTrim && !single && curve.trim > 0 && Number.isFinite(curve.trim)) {
+		for (const sample of curveEnvelopeMath(curve).samples) {
+			if (!sample.emergency) ticks.push(sample.lower, sample.upper)
+		}
+	}
+	return thinTicks(ticks, tickGap(options).dutyGap)
+}
+
+/** The SVG paths that overlay the trim/proportional control law on the step
+ *  skeleton, all in the SAME normalised 0..100 box as `curvePath` (y inverted:
+ *  `y = 100 - duty`). Lead draws them inside the existing
+ *  `<g transform={`scale(1 ${PLOT.h / 100})`}>`.
+ *
+ *  The daemon does not drive a step. It drives
+ *  `duty = clamp(base + clamp((T - centre) * GAIN, -TRIM, +TRIM), 25, CAP)`,
+ *  so between skeleton steps the real duty RAMPS and may sit anywhere in a
+ *  +/-TRIM band. Each member below is a ready-to-use `d=` string:
+ *
+ *   - `area`: closed band between upper and lower -- a single translucent fill;
+ *   - `upper` / `lower`: the two trim boundaries as strokes;
+ *   - `delivered`: the steady-state duty the controller converges to (the
+ *     continuous ramp), the curve that actually reflects the control law;
+ *   - `skeleton`: `curvePath(curve)`, kept here so one call yields the whole
+ *     picture and the step and overlay can never disagree about the box.
+ *
+ *  When `flat` is true (TRIM=0 or GAIN=0) the band has zero width: skip `area`
+ *  and draw `delivered`, which then coincides with the skeleton. The emergency
+ *  plateau (above T5) carries no trim at all, so upper === lower === delivered
+ *  === E there, matching pfand's `trim = 0` latch. */
+export interface CurveEnvelopePaths {
+	area: string
+	upper: string
+	lower: string
+	delivered: string
+	skeleton: string
+	flat: boolean
+	/** Every bend point, for tooltips, a legend, or a test. */
+	math: CurveEnvelopeMath
+}
+
+function envelopeCoord(value: number, lo: number, hi: number): number {
+	if (!Number.isFinite(value)) return 0
+	return Math.round(Math.min(hi, Math.max(lo, value)) * 1000) / 1000
+}
+
+function envelopePath(
+	samples: ReadonlyArray<CurveEnvelopeSample>,
+	domain: EnvelopeDomain,
+	yOf: (sample: CurveEnvelopeSample) => number
+): string {
+	const span = domain.maxC - domain.minC || 1
+	const x = (sample: CurveEnvelopeSample) => envelopeCoord(((sample.tempC - domain.minC) / span) * 100, 0, 100)
+	const y = (sample: CurveEnvelopeSample) => envelopeCoord(100 - yOf(sample), 0, 100)
+	return samples
+		.map((sample, index) => `${index === 0 ? "M" : "L"} ${x(sample)} ${y(sample)}`)
+		.join(" ")
+}
+
+export function curveEnvelope(curve: FanCurve): CurveEnvelopePaths {
+	// curveAxis(curve) can be NaN on a wholly unreadable curve (the host reader
+	// normally refuses those, but a stale wire value must not emit "NaN" into a
+	// d= attribute). safeCurveDomain substitutes finite values first.
+	const rawDomain = curveAxis(curve)
+	const domain: EnvelopeDomain =
+		Number.isFinite(rawDomain.minC) && Number.isFinite(rawDomain.maxC) && rawDomain.maxC > rawDomain.minC
+			? rawDomain
+			: safeCurveDomain(curve)
+	const math = curveEnvelopeMath(curve, domain)
+	const { samples } = math
+	const upperOf = (sample: CurveEnvelopeSample) => sample.upper
+	const lowerOf = (sample: CurveEnvelopeSample) => sample.lower
+
+	// Closed polygon: upper edge left-to-right, then lower edge right-to-left.
+	const points = (pick: (sample: CurveEnvelopeSample) => number, order: ReadonlyArray<CurveEnvelopeSample>) =>
+		order
+			.map((sample) => {
+				const span = domain.maxC - domain.minC || 1
+				const x = envelopeCoord(((sample.tempC - domain.minC) / span) * 100, 0, 100)
+				const y = envelopeCoord(100 - pick(sample), 0, 100)
+				return `${x} ${y}`
+			})
+			.join(" L ")
+	const upperFwd = points(upperOf, samples)
+	const lowerRev = points(lowerOf, [...samples].reverse())
+	// A zero-width band should not be painted: a degenerate filled polygon can
+	// still produce a hairline with some renderers, and `flat` already tells the
+	// caller to skip the fill and draw `delivered` (which coincides with the skeleton).
+	const area = math.flat || samples.length === 0 ? "" : `M ${upperFwd} L ${lowerRev} Z`
+
+	return {
+		area,
+		upper: envelopePath(samples, domain, upperOf),
+		lower: envelopePath(samples, domain, lowerOf),
+		delivered: envelopePath(samples, domain, (sample) => sample.duty),
+		skeleton: curvePath(curve),
+		flat: math.flat,
+		math,
 	}
 }
 

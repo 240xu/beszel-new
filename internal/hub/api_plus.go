@@ -81,6 +81,10 @@ func (h *Hub) registerPlusFanRoutes(se *core.ServeEvent) error {
 	// from the device rather than from memory: whatever a restart did to the pending
 	// state, the daemon being down is visible right now, and that alone is reason to
 	// hold a floor.
+	//
+	// In target mode pfand-target is the writer, and PfandUp's /proc scan does
+	// not recognise it. ArmThermalFloor checks TargetMode itself and stands
+	// down, so target mode never starts with a second writer on the device.
 	if !fc.deps.PfandUp() {
 		fc.guard.ArmThermalFloor()
 	}
@@ -101,6 +105,11 @@ func (h *Hub) registerPlusFanRoutes(se *core.ServeEvent) error {
 	g.POST("/level", fc.level).BindFunc(requireAdminRole)
 	g.POST("/mode", fc.mode).BindFunc(requireAdminRole)
 	g.POST("/curve", fc.curve).BindFunc(requireAdminRole)
+	g.GET("/target", fc.targetState).BindFunc(requireAdminRole)
+	g.POST("/target", fc.targetWrite).BindFunc(requireAdminRole)
+	// Pro unified control plane: one request, one truth, one mode switch.
+	g.GET("/pro/state", fc.proState).BindFunc(requireAdminRole)
+	g.POST("/pro/mode", fc.proMode).BindFunc(requireAdminRole)
 	return nil
 }
 
@@ -161,7 +170,14 @@ func (ecBackend) Capabilities() fanapi.Capabilities {
 }
 
 func productionDeps(audit func(fanapi.Event)) fanapi.Deps {
-	return fanapi.DepsFromBackend(ecBackend{}, time.Now, audit, nil)
+	d := fanapi.DepsFromBackend(ecBackend{}, time.Now, audit, nil)
+	// The guard must know which control plane is selected: its PfandUp seam
+	// scans /proc for "pfand" and cannot see "pfand-target", so without this
+	// the guard would believe target mode has no writer and arm a thermal
+	// floor that writes E every 30s beside pfand-target. readTargetMode is in
+	// api_plus_target.go (same package) and defaults to "curve" when absent.
+	d.TargetMode = readTargetMode
+	return d
 }
 
 // readPackageTempC reads the package temperature from the zone the platform file
@@ -216,61 +232,52 @@ func actor(e *core.RequestEvent) string {
 	return e.Auth.Email()
 }
 
-// state reports what the fan is doing, with the curve riding along. A panel that
-// had to fetch the curve separately could render an editor against a curve it
-// read before the write it is about to make.
+// state is a compatibility projection of the Pro unified view. It used to
+// assemble its own answer from /proc and a static curve, so in target mode it
+// kept claiming the (inactive) ladder was driving the fan, and pfand_active
+// could disagree with the Pro view during a handover. Every legacy field name
+// is preserved so an external script cannot get a 404/KeyError; curve_active
+// and mode are added so the old endpoint can no longer imply a curve is live
+// when the control plane has selected the dynamic controller.
 func (fc *fanRoutes) state(e *core.RequestEvent) error {
-	body := map[string]any{"pfand_active": fc.deps.PfandUp()}
+	v := fc.buildProView()
+	body := map[string]any{
+		// systemd, not the /proc scan: the Pro view and this endpoint must now
+		// name the same daemon state.
+		"pfand_active":        v.PfandActive,
+		"level_read":          v.LevelRead,
+		"pkg_temp_read":       v.TempRead,
+		"regress_pending":     v.RegressPending,
+		"thermal_floor_armed": v.ThermalFloorArmed,
+		"health":              v.Health,
+		"failsafe_reason":     v.FailsafeReason,
+		"breaker_open":        v.BreakerOpen,
+		"curve":               v.Curve,
+		"curve_active":        v.CurveActive,
+		"mode":                v.Mode,
+	}
 
-	// Each reading is reported with whether it was readable. A zero duty or a
-	// zero temperature is a legal value, so an absent reading must not borrow
-	// either of them.
-	level, err := fc.deps.GetLevel()
-	body["level_read"] = err == nil
-	if err == nil {
-		body["level"] = level
-		body["level_label"] = plus.LevelLabel(level)
+	// A zero duty or a zero temperature is a legal value, so an absent reading
+	// must not borrow either of them. level_label is derived from the read-back
+	// duty, exactly as it was before this endpoint started delegating.
+	if v.DutyPct != nil {
+		body["level"] = *v.DutyPct
+		body["level_label"] = plus.LevelLabel(*v.DutyPct)
 	} else {
 		body["level"] = nil
+		body["level_label"] = nil
 	}
-	temp, terr := fc.deps.ReadTempC()
-	body["pkg_temp_read"] = terr == nil
-	if terr == nil {
-		body["pkg_temp_c"] = temp
+	if v.TempC != nil {
+		body["pkg_temp_c"] = *v.TempC
 	} else {
 		body["pkg_temp_c"] = nil
 	}
 
-	// A deadline appears only when one exists. A countdown to nothing teaches
-	// an operator to wait out a regress that a lost pending no longer owns.
-	if at := fc.guard.PendingRegressAt(); !at.IsZero() {
-		body["regress_pending"] = true
-		body["regress_at"] = at.UTC().Format(time.RFC3339)
-	} else {
-		body["regress_pending"] = false
-	}
-	body["thermal_floor_armed"] = fc.guard.ThermalFloorArmed()
-
-	// Health is the guard's own view, not an inference from two read results:
-	// the floor holds the emergency duty on a single unreadable temperature, so
-	// "both reads failed" would understate the condition. The guard is the only
-	// component that knows whether it is holding.
-	health := fc.guard.Health(err == nil, terr == nil)
-	switch {
-	case health.Failsafe:
-		body["health"] = "failsafe"
-	case !health.LevelReadable || !health.TempReadable:
-		body["health"] = "stale"
-	default:
-		body["health"] = "ok"
-	}
-	body["failsafe_reason"] = failsafeReason(err, terr)
-	body["breaker_open"] = health.BreakerOpen
-
-	if c, cerr := fc.deps.ReadCurve(); cerr == nil {
-		body["curve"] = curveToWire(c)
-	} else {
-		body["curve"] = nil
+	// A deadline appears only when one exists. Older scripts check for the
+	// presence of the key, so it stays absent rather than null when nothing
+	// is pending.
+	if v.RegressAt != nil {
+		body["regress_at"] = *v.RegressAt
 	}
 	return e.JSON(http.StatusOK, body)
 }
@@ -373,12 +380,15 @@ func (fc *fanRoutes) mode(e *core.RequestEvent) error {
 	// Manual took pfand's control loop away, so the floor takes over watching the
 	// fan. Arming follows the daemon actually stopping, so a stop that failed leaves
 	// no floor: a floor outliving its own daemon would be a second writer on one fan.
+	// ArmThermalFloor refuses to arm in target mode (pfand-target owns the fan and
+	// is invisible to the /proc scan), which is checked here too.
 	if req.Mode == "manual" {
 		fc.guard.ArmThermalFloor()
-	} else if fc.deps.PfandUp() {
-		// Only hand the fan back once the daemon is actually running. systemctl
+	} else if fc.deps.PfandUp() || (fc.deps.TargetMode != nil && fc.deps.TargetMode() == "target") {
+		// Only hand the fan back once a real controller is running. systemctl
 		// start can return 0 for a unit that exits immediately; disarming on the
-		// exit code alone would leave no thermal writer at all.
+		// exit code alone would leave no thermal writer at all. Target mode's
+		// pfand-target is such a controller even though PfandUp cannot see it.
 		fc.guard.DisarmThermalFloor()
 	} else {
 		fc.guard.ArmThermalFloor()

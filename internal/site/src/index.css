@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Fan-panel accessibility fixes that are expressible in CSS only (focus ring,
+   reduced motion, contrast). Kept in its own file so the JSX-level list in
+   plus-i18n-audit.md stays the only place component changes are proposed. */
+@import "./components/routes/system/fan-a11y.css";
 
 @custom-variant light (&:is(.light *));
 @custom-variant dark (&:is(.dark *));
@@ -52,6 +56,60 @@
 	--chart-saturation: 65%;
 	--chart-lightness: 50%;
 	--container: 1600px;
+
+	/* Fan curve plot geometry. The duty ruler and the plot body must be the
+	   same height or the percentage labels drift off the gridlines they
+	   name, and the temperature ruler must reserve exactly the duty gutter's
+	   width or a tick sits under the wrong degree. Declared once here so the
+	   two rules cannot disagree.
+
+	   The old pair was a flat 6rem/2.75rem with a single 40rem viewport
+	   override of the height alone. That tied the drawing to the WINDOW, not
+	   to the grid column it actually lives in: at 768px the card has already
+	   split into two ~348px columns while the viewport query has long since
+	   raised the height to 7rem, and at 320px a 44px gutter plus two 8px gaps
+	   plus 24px figure and 40px card padding leaves only ~188px of plot for
+	   nine tick labels. The gutter never scaled at all, and neither value had
+	   an upper bound for a wide column.
+
+	   These are viewport-proportional floor values. They are deliberately
+	   clamp()ed in rem so a reader who has zoomed (or set a larger root font)
+	   keeps a usable drawing instead of a fixed-pixel strip. The container
+	   query below refines them against the plot's own width where supported. */
+	--fan-plot-h: clamp(5.25rem, 4.25rem + 3vw, 8rem);
+	--fan-duty-gutter: clamp(2rem, 1.75rem + 0.75vw, 3rem);
+}
+
+/* Container-driven geometry. `container-type: inline-size` on the figure makes
+   the fan plot its own query container; the variables are re-declared on the
+   figure's first row (an ancestor of every consumer of --fan-plot-h /
+   --fan-duty-gutter), so the inline styles in the component pick them up with
+   no JSX change. `cqw` keeps the 100x40 viewBox stretched by a near-constant
+   factor at 320 / 768 / 1280px instead of the ~2x swing the viewport query
+   produced when the card switched to two columns. Browsers without container
+   queries keep the clamp() floor above. */
+@supports (container-type: inline-size) {
+	figure:has(svg[role="img"]) {
+		container-name: fan-plot;
+		container-type: inline-size;
+	}
+
+	@container fan-plot (min-width: 0px) {
+		figure > div:first-child {
+			--fan-plot-h: clamp(5rem, 3.5rem + 7cqw, 8rem);
+			--fan-duty-gutter: clamp(2rem, 1.5rem + 2.5cqw, 3rem);
+		}
+	}
+
+	/* The rotated "Fan power" title is a flex item of a row whose height is
+	   plot + temperature ruler + axis caption. Stretch therefore centres it on
+	   the whole stack, ~16px below the plot's midline at every breakpoint. Pin
+	   it to the plot box instead; the two rulers then hang below it, which is
+	   where a vertical axis title belongs. */
+	figure:has(svg[role="img"]) > div:first-child > div:first-child {
+		align-self: flex-start;
+		height: var(--fan-plot-h);
+	}
 }
 
 .dark {

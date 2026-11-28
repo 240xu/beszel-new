@@ -936,3 +936,152 @@ export interface FanAuditEntry {
 export interface FanAuditTrail {
 	items: FanAuditEntry[]
 }
+
+/** Target mode: a second controller that holds a requested package temperature
+ *  by adjusting duty to the CURRENT load, instead of following a fixed
+ *  temperature->duty ladder. Only one controller may own the fan at a time. */
+export type FanTargetMode = "curve" | "target"
+
+export interface FanTargetLive {
+	target_c?: number
+	temp_c?: number | null
+	temp_ema_c?: number | null
+	cpu_pct?: number
+	duty_pct?: number | null
+	feedforward_pct?: number
+	trim_pct?: number
+	reachable?: boolean
+	floor_c?: number | null
+	emergency_c?: number
+	at?: number
+}
+
+export interface FanTargetState {
+	mode: FanTargetMode
+	target_c: number
+	targets: number[]
+	ladder_active: boolean
+	target_active: boolean
+	profile_timer_active: boolean
+	live?: FanTargetLive
+	/** Pro unified view: false means the published sample is older than the
+	 *  freshness window. `live` may still be present so the panel can show the
+	 *  last reading with a stale qualifier instead of discarding it. */
+	live_fresh?: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Pro unified fan control plane (GET /api/plus/fan/pro/state).
+//
+// Upstream Beszel publishes telemetry. The Pro layer adds one control plane and
+// exactly ONE authoritative view of it. Two legacy endpoints (/state, /target)
+// used to feed two cards with two pollers; they could sample different instants
+// and disagree about duty, temperature and ownership. `ProFanState` is the
+// single response both the curve view and the dynamic-tuning view now render.
+//
+// Field semantics (mirror of internal/hub/api_plus_pro.go `proView`):
+//  - `duty_pct` / `temp_c` are READ BACK from the device. They are the only
+//    truth about what the fan is doing. `level_read` / `pkg_temp_read` say
+//    whether that read succeeded; null is NOT zero.
+//  - `skeleton_pct` / `delivered_pct` are PREDICTIONS (static WantFor step and
+//    pfand's base+trim continuous law). They are models, never applied duty.
+//    Measured at T=53C: duty_pct=50, skeleton_pct=30, delivered_pct=36.
+//  - `live` is admitted only when mode=target AND the target daemon is active
+//    AND its sample is fresh (<30s). In curve mode it is null.
+//  - `curve` is present even in target mode, but `curve_active` is false: the
+//    step curve is configured, not executing.
+// ---------------------------------------------------------------------------
+
+/** Which of the three controllers owns the fan. Mutually exclusive in steady
+ *  state; both true / neither true means a handover is still in progress. */
+export interface ProFanOwnership {
+	ladder: boolean
+	target: boolean
+	timer: boolean
+}
+
+/** A single published sample from pfand-target. Field names follow the daemon's
+ *  own state file; every number is optional because a partial sample is real.
+ *  `at` is Unix SECONDS — the staleness clock is the consumer's, not the hub's. */
+export interface ProFanLive {
+	at?: number
+	mode?: string
+	target_c?: number
+	temp_c?: number | null
+	temp_ema_c?: number | null
+	cpu_pct?: number
+	duty_pct?: number | null
+	feedforward_pct?: number
+	trim_pct?: number
+	reachable?: boolean
+	floor_c?: number | null
+	emergency_c?: number
+}
+
+export type ProFanHealth = "ok" | "stale" | "failsafe"
+
+/** The single source of truth for the whole Pro fan surface. */
+export interface ProFanState {
+	mode: FanTargetMode
+	target_c: number
+	targets: number[]
+
+	/** Applied duty / package temperature, read back. `json/v2 omitempty` means
+	 *  the key is ABSENT when the read failed — undefined and null both mean
+	 *  "unreadable", never zero. `level_read` / `pkg_temp_read` name which. */
+	duty_pct?: number | null
+	temp_c?: number | null
+	level_read: boolean
+	pkg_temp_read: boolean
+
+	/** Configured ladder. Present in both modes; `curve_active` says whether it
+	 *  is actually driving the fan. Empty object when no curve is on record. */
+	curve: FanCurve | Record<string, number> | null
+	curve_active: boolean
+	/** Predicted static step duty (WantFor). NOT the applied duty. Absent when
+	 *  no curve or no temperature reading. */
+	skeleton_pct?: number | null
+	/** Predicted base+trim continuous duty. NOT the applied duty. */
+	delivered_pct?: number | null
+
+	/** Target-mode sample. Absent in curve mode, when the daemon is down, or
+	 *  when the sample is older than 30s. The hub encodes a nil map as `{}`, so
+	 *  a missing key AND an empty object both mean "no live sample". */
+	live?: ProFanLive | null
+	/** Always present: distinguishes "no sample" from a version skew where the
+	 *  `live` key itself is missing. */
+	live_fresh: boolean
+	reachable?: boolean | null
+	floor_c?: number | null
+
+	ownership: ProFanOwnership
+	health: ProFanHealth
+
+	/** Back-compat mirrors of the two legacy endpoints; the panel reads
+	 *  `ownership` for the handover lock and these for the daemon badges. */
+	pfand_active: boolean
+	target_active: boolean
+	profile_timer_active: boolean
+	ladder_active: boolean
+	thermal_floor_armed: boolean
+	breaker_open: boolean
+	regress_pending: boolean
+	/** RFC3339 deadline for a pending manual-duty regress. `null` when no
+	 *  regress is on record. Mirrors `proView.regress_at`; the legacy FanState
+	 *  countdown reads this. */
+	regress_at?: string | null
+	/** Which reading failed when health is failsafe. The hub now publishes the
+	 *  real three-way reason; optional because older hubs omit it. */
+	failsafe_reason?: "" | "level_unreadable" | "temperature_unreadable" | "level_and_temperature_unreadable" | null
+}
+
+/** The three selectable setpoints are published by the hub and validated on
+ *  write. Kept as its own type so a caller cannot pass an arbitrary number. */
+export type ProFanSetpoint = 35 | 45 | 50
+
+/** What POST /api/plus/fan/pro/mode accepts. `confirm` has no default. */
+export interface ProFanModeRequest {
+	mode: FanTargetMode
+	target_c?: ProFanSetpoint
+	confirm: true
+}

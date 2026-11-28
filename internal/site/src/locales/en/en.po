@@ -13,42 +13,6 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/token-value.tsx
-msgid "Agent token"
-msgstr "Agent token"
-
-#: src/components/token-value.tsx
-msgid "Copy token"
-msgstr "Copy token"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
-msgstr "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
-
-#: src/components/token-value.tsx
-msgid "Hide token"
-msgstr "Hide token"
-
-#: src/components/routes/system/plus-sheet.tsx
-msgid "Lifetime counters"
-msgstr "Lifetime counters"
-
-#: src/components/token-value.tsx
-msgid "Reveal token"
-msgstr "Reveal token"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
-msgstr "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
-msgstr "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
-
-#: src/components/token-value.tsx
-msgid "Token hidden"
-msgstr "Token hidden"
-
 #. placeholder {0}: data.length
 #: src/components/systems-table/systems-table.tsx
 msgid "{0, plural, one {# system} other {# systems}}"
@@ -71,6 +35,38 @@ msgstr "{0} of {1} row(s) selected."
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "{0} selected"
 msgstr "{0} selected"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.e
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "{0}% → {1}% → {2}%"
+msgstr "{0}% → {1}% → {2}%"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "{0}°C → {1}% · next {2}°C → {3}%"
+#~ msgstr "{0}°C → {1}% · next {2}°C → {3}%"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "{0}°C → emergency duty {1}%"
+#~ msgstr "{0}°C → emergency duty {1}%"
+
+#. placeholder {0}: reach.targetC
+#. placeholder {0}: state.target_c
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{0}°C cannot be reached — even at full speed"
+msgstr "{0}°C cannot be reached — even at full speed"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "{0}°C idle · {1}°C last band · {2}°C lock, releases below {3}°C · {4} → {5} → {6}%"
+#~ msgstr "{0}°C idle · {1}°C last band · {2}°C lock, releases below {3}°C · {4} → {5} → {6}%"
+
+#. placeholder {0}: curve.emerg
+#. placeholder {1}: curve.emerg_rel
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "{0}°C latch · releases below {1}°C"
+msgstr "{0}°C latch · releases below {1}°C"
 
 #: src/components/active-alerts.tsx
 msgid "{alertCount, plural, one {# active alert} other {# active alerts}}"
@@ -104,6 +100,10 @@ msgstr "{daysLeft, plural, one {# day} other {# days}}"
 msgid "{diskName} I/O"
 msgstr "{diskName} I/O"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "{hidden} more in Extended metrics"
+msgstr "{hidden} more in Extended metrics"
+
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "{numFailed, plural, one {# failed service} other {# failed services}}"
 msgstr "{numFailed, plural, one {# failed service} other {# failed services}}"
@@ -111,6 +111,14 @@ msgstr "{numFailed, plural, one {# failed service} other {# failed services}}"
 #: src/components/active-alerts.tsx
 msgid "{systemCount, plural, one {Across # system} other {Across # systems}}"
 msgstr "{systemCount, plural, one {Across # system} other {Across # systems}}"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{text} ({ageS}s ago)"
+msgstr "{text} ({ageS}s ago)"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{text} (stale, {ageS}s ago)"
+msgstr "{text} (stale, {ageS}s ago)"
 
 #: src/components/routes/system/info-bar.tsx
 msgid "{threads, plural, one {# thread} other {# threads}}"
@@ -158,6 +166,10 @@ msgstr "24 hours"
 msgid "30 days"
 msgstr "30 days"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "35°C is usually below this chassis's physical floor"
+msgstr "35°C is usually below this chassis's physical floor"
+
 #. Load average
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "5 min"
@@ -184,6 +196,9 @@ msgstr "Actions"
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/heartbeat.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 msgid "Active"
 msgstr "Active"
 
@@ -251,6 +266,10 @@ msgstr "After setting the environment variables, restart your Beszel hub for cha
 msgid "Agent"
 msgstr "Agent"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Agent token"
+msgstr "Agent token"
+
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/layout.tsx
@@ -301,6 +320,20 @@ msgstr "Are you sure you want to delete {name}?"
 msgid "Are you sure?"
 msgstr "Are you sure?"
 
+#. placeholder {0}: fmtCelsius(state.pkg_temp_c)
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "at {0}"
+msgstr "at {0}"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "At full speed"
+msgstr "At full speed"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "At full speed the fan may still not hold 35°C. The panel will report the floor and the shortfall instead of claiming the target is held."
+msgstr "At full speed the fan may still not hold 35°C. The panel will report the floor and the shortfall instead of claiming the target is held."
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Auto"
 msgstr "Auto"
@@ -309,13 +342,13 @@ msgstr "Auto"
 msgid "Automatic copy requires a secure context."
 msgstr "Automatic copy requires a secure context."
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "Available"
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "Available"
 
@@ -382,6 +415,10 @@ msgstr "Avg 1h"
 msgid "Awaiting restart"
 msgstr "Awaiting restart"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Backstop fixed"
+msgstr "Backstop fixed"
+
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 msgid "Backups"
@@ -430,10 +467,6 @@ msgstr "Beszel supports OpenID Connect and many OAuth2 authentication providers.
 msgid "Beszel uses <0>Shoutrrr</0> to integrate with popular notification services."
 msgstr "Beszel uses <0>Shoutrrr</0> to integrate with popular notification services."
 
-#: src/components/routes/system/plus-sheet.tsx
-msgid "beszel-new"
-msgstr "beszel-new"
-
 #: src/components/add-system.tsx
 msgid "Binary"
 msgstr "Binary"
@@ -446,6 +479,10 @@ msgstr "Bits (Kbps, Mbps, Gbps)"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Boot state"
 msgstr "Boot state"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Both daemons report active. pfan-mode has not finished the handover."
+msgstr "Both daemons report active. pfan-mode has not finished the handover."
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
@@ -480,6 +517,8 @@ msgstr "Can stop"
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Cancel"
@@ -531,6 +570,11 @@ msgstr "Change general application options."
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Change the curve daemon's state"
 msgstr "Change the curve daemon's state"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Change the expected temperature"
+msgstr "Change the expected temperature"
 
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Charge"
@@ -604,13 +648,13 @@ msgstr "Click on a device to view more information."
 msgid "Click on a pool to view vdev and dataset details."
 msgstr "Click on a pool to view vdev and dataset details."
 
-#: src/components/systems-table/systems-table.tsx
-#~ msgid "Click on a system to view more information."
-#~ msgstr "Click on a system to view more information."
-
 #: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "Click to copy"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
+msgstr "Closing the editor now throws away every field you changed. Nothing has been written to disk."
 
 #: src/components/login/forgot-pass-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -633,6 +677,22 @@ msgstr "Configure how you receive alert notifications."
 msgid "Configure response monitoring from this agent."
 msgstr "Configure response monitoring from this agent."
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Configured ladder"
+msgstr "Configured ladder"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Configured step"
+msgstr "Configured step"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Configured step {skeleton}% → {duty}% ({gapText})"
+#~ msgstr "Configured step {skeleton}% → {duty}% ({gapText})"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Confirm"
 msgstr "Confirm"
@@ -672,9 +732,24 @@ msgstr "Containers"
 msgid "Continue"
 msgstr "Continue"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Continuous range"
+msgstr "Continuous range"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Controller"
+msgstr "Controller"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Controller Busy (min)"
 msgstr "Controller Busy (min)"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Controls are locked while the handover settles. Repeated clicks would start a second switch."
+msgstr "Controls are locked while the handover settles. Repeated clicks would start a second switch."
 
 #: src/lib/utils.ts
 msgid "Copied to clipboard"
@@ -735,6 +810,11 @@ msgstr "Copy the installation command for the agent below, or register agents au
 #: src/components/add-system.tsx
 msgid "Copy the<0>docker-compose.yml</0> content for the agent below, or register agents automatically with a <1>universal token</1>."
 msgstr "Copy the<0>docker-compose.yml</0> content for the agent below, or register agents automatically with a <1>universal token</1>."
+
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Copy token"
+msgstr "Copy token"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Copy YAML"
@@ -809,8 +889,8 @@ msgid "Critical Comp Time (min)"
 msgstr "Critical Comp Time (min)"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Cumulative counters, including veth pairs and docker bridges"
-msgstr "Cumulative counters, including veth pairs and docker bridges"
+#~ msgid "Cumulative counters, including veth pairs and docker bridges"
+#~ msgstr "Cumulative counters, including veth pairs and docker bridges"
 
 #: src/components/routes/system/disk-io-sheet.tsx
 msgid "Cumulative data read since boot"
@@ -848,11 +928,24 @@ msgstr "Current"
 msgid "Current state"
 msgstr "Current state"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Curve"
+msgstr "Curve"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Curve active"
+msgstr "Curve active"
+
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Curve running"
 msgstr "Curve running"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Curve stopped"
@@ -867,6 +960,10 @@ msgstr "Cycles"
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Daily"
 msgstr "Daily"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Daily profile timer"
+msgstr "Daily profile timer"
 
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Data Read (cumulative)"
@@ -898,6 +995,10 @@ msgstr "Delete"
 msgid "Delete fingerprint"
 msgstr "Delete fingerprint"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Delivered law"
+msgstr "Delivered law"
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Description"
 msgstr "Description"
@@ -906,18 +1007,31 @@ msgstr "Description"
 msgid "Detail"
 msgstr "Detail"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Details"
+msgstr "Details"
+
 #: src/components/routes/system/smart-table.tsx
 msgid "Device"
 msgstr "Device"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Discard changes"
 msgstr "Discard changes"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Discard unsaved changes?"
+msgstr "Discard unsaved changes?"
 
 #. Context: Battery state
 #: src/lib/i18n.ts
 msgid "Discharging"
 msgstr "Discharging"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Discrete duty steps; arrow keys move one step, Page Up and Page Down move two."
+msgstr "Discrete duty steps; arrow keys move one step, Page Up and Page Down move two."
 
 #: src/components/routes/system.tsx
 #: src/components/routes/system/info-bar.tsx
@@ -940,6 +1054,7 @@ msgstr "Disk usage of {extraFsName}"
 
 #: src/components/alert-banner-sheet.tsx
 #: src/components/alert-banner-sheet.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
 
@@ -990,6 +1105,11 @@ msgid "Duration"
 msgstr "Duration"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "Duties"
+msgstr "Duties"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Duty"
@@ -1002,12 +1122,39 @@ msgid "duty {0} to {1}"
 msgstr "duty {0} to {1}"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Duty programmed, duty applied and package temperature."
-msgstr "Duty programmed, duty applied and package temperature."
+#~ msgid "Duty programmed, duty applied and package temperature."
+#~ msgstr "Duty programmed, duty applied and package temperature."
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Duty written to the firmware. Nothing writes it back afterwards: the firmware reads zero as zero percent, so returning the fan to its curve is yours to do."
 msgstr "Duty written to the firmware. Nothing writes it back afterwards: the firmware reads zero as zero percent, so returning the fan to its curve is yours to do."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Dwell"
+#~ msgstr "Dwell"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic"
+msgstr "Dynamic"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Dynamic active"
+msgstr "Dynamic active"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic daemon"
+msgstr "Dynamic daemon"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic tuning"
+msgstr "Dynamic tuning"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Dynamic tuning has taken over; the step curve is not running."
+#~ msgstr "Dynamic tuning has taken over; the step curve is not running."
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/quiet-hours.tsx
@@ -1020,9 +1167,20 @@ msgstr "Edit"
 msgid "Edit {foo}"
 msgstr "Edit {foo}"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Edit curve"
+msgstr "Edit curve"
+
 #: src/components/add-system.tsx
 msgid "Edit System"
 msgstr "Edit System"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "EMA temp"
+msgstr "EMA temp"
 
 #: src/components/login/auth-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -1033,6 +1191,15 @@ msgstr "Email"
 #: src/components/routes/settings/notifications.tsx
 msgid "Email notifications"
 msgstr "Email notifications"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Emergency"
+msgstr "Emergency"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Emergency latch"
+msgstr "Emergency latch"
 
 #. Context: Battery state
 #: src/lib/i18n.ts
@@ -1093,6 +1260,10 @@ msgstr "EPP"
 msgid "Error"
 msgstr "Error"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
+msgstr "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Every value beyond the preview card. A reading the agent did not report is absent, not zero."
 msgstr "Every value beyond the preview card. A reading the agent did not report is absent, not zero."
@@ -1120,6 +1291,10 @@ msgstr "Existing systems not defined in <0>config.yml</0> will be deleted. Pleas
 msgid "Exited active"
 msgstr "Exited active"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Expected temperature"
+msgstr "Expected temperature"
+
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 msgid "Expired"
 msgstr "Expired"
@@ -1141,8 +1316,14 @@ msgid "Export your current systems configuration."
 msgstr "Export your current systems configuration."
 
 #: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Extended metrics"
 msgstr "Extended metrics"
+
+#: src/lib/pro-fan-state.ts
+msgid "Extension of upstream Beszel: one control plane for the curve and the dynamic controller, read from a single state."
+msgstr "Extension of upstream Beszel: one control plane for the curve and the dynamic controller, read from a single state."
 
 #: src/components/routes/settings/general.tsx
 msgid "Fahrenheit (°F)"
@@ -1208,10 +1389,15 @@ msgstr "Failed to update monitors."
 msgid "Failed: {0}"
 msgstr "Failed: {0}"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Failsafe"
+msgstr "Failsafe"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Fan"
 msgstr "Fan"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Fan control is latched open after repeated failures; nothing was written."
 msgstr "Fan control is latched open after repeated failures; nothing was written."
@@ -1220,9 +1406,74 @@ msgstr "Fan control is latched open after repeated failures; nothing was written
 msgid "Fan control is only implemented on Linux."
 msgstr "Fan control is only implemented on Linux."
 
+#: src/lib/pro-fan-state.ts
+msgid "Fan control plane"
+msgstr "Fan control plane"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
+msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. {axisDescription}"
+#~ msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. {axisDescription}"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#. placeholder {5}: proPoint.tempC
+#. placeholder {6}: proPoint.dutyPct
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
+msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent. {axisDescription}"
+#~ msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent. {axisDescription}"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {tempC} degrees, fan power {duty} percent."
+msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {tempC} degrees, fan power {duty} percent."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Fan ownership"
+msgstr "Fan ownership"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan power"
+msgstr "Fan power"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
+msgstr "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
+
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Fans"
 msgstr "Fans"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Feedforward"
+msgstr "Feedforward"
 
 #: src/components/containers-table/containers-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
@@ -1249,6 +1500,16 @@ msgstr "Firmware"
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Firmware Fan Table"
 msgstr "Firmware Fan Table"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Floor"
+msgstr "Floor"
+
+#. placeholder {0}: fmtTemp(reach.floorC)
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Floor {0}"
+msgstr "Floor {0}"
 
 #: src/components/alerts/alerts-sheet.tsx
 msgid "For <0>{min}</0> {min, plural, one {minute} other {minutes}}"
@@ -1281,6 +1542,10 @@ msgid "Full"
 msgstr "Full"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "Full-speed backstop fixed"
+msgstr "Full-speed backstop fixed"
+
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Full-speed backstop: the firmware carries this value, so it is fixed here."
 msgstr "Full-speed backstop: the firmware carries this value, so it is fixed here."
 
@@ -1288,6 +1553,10 @@ msgstr "Full-speed backstop: the firmware carries this value, so it is fixed her
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Fullscreen"
 msgstr "Fullscreen"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Gain"
+#~ msgstr "Gain"
 
 #. Context: General settings
 #: src/components/routes/settings/general.tsx
@@ -1361,6 +1630,15 @@ msgstr "Heartbeat sent successfully"
 msgid "Hide timestamps"
 msgstr "Hide timestamps"
 
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Hide token"
+msgstr "Hide token"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Hold the expected dissipation temperature by adjusting fan power to the current load, instead of following a fixed curve."
+msgstr "Hold the expected dissipation temperature by adjusting fan power to the current load, instead of following a fixed curve."
+
 #: src/components/navbar.tsx
 msgid "Home"
 msgstr "Home"
@@ -1383,9 +1661,17 @@ msgstr "HTTP Method"
 msgid "HTTP method: POST, GET, or HEAD (default: POST)"
 msgstr "HTTP method: POST, GET, or HEAD (default: POST)"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "HTTP status"
+msgstr "HTTP status"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "HWP Dynamic Boost"
 msgstr "HWP Dynamic Boost"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Hysteresis"
+#~ msgstr "Hysteresis"
 
 #: src/components/routes/system/disk-io-sheet.tsx
 msgctxt "Disk I/O average operation time (iostat await)"
@@ -1403,10 +1689,13 @@ msgid "I/O Utilization"
 msgstr "I/O Utilization"
 
 #. Context: Battery state
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/lib/i18n.ts
 msgid "Idle"
 msgstr "Idle"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Idle temperature"
+msgstr "Idle temperature"
 
 #: src/components/login/forgot-pass-form.tsx
 msgid "If you've lost the password to your admin account, you may reset it using the following command."
@@ -1441,8 +1730,8 @@ msgid "Install the agent on a machine to start monitoring it here."
 msgstr "Install the agent on a machine to start monitoring it here."
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
-msgstr "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
+#~ msgid "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
+#~ msgstr "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
 
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Interface"
@@ -1462,9 +1751,21 @@ msgstr "Interval (seconds)"
 msgid "Invalid email address."
 msgstr "Invalid email address."
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Keep editing"
+msgstr "Keep editing"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Ladder daemon"
+msgstr "Ladder daemon"
+
 #: src/components/routes/settings/general.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Last band"
+#~ msgstr "Last band"
 
 #: src/components/systems-table/systems-table.tsx
 msgid "Layout"
@@ -1478,10 +1779,30 @@ msgstr "Layout width"
 msgid "Lifecycle"
 msgstr "Lifecycle"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Lifetime counters"
+msgstr "Lifetime counters"
+
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "limit"
 msgstr "limit"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Live readings"
+msgstr "Live readings"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Live readings are stale"
+msgstr "Live readings are stale"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Load"
+msgstr "Load"
 
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "Load Average"
@@ -1570,6 +1891,10 @@ msgstr "Manage display and notification preferences."
 msgid "Manual"
 msgstr "Manual"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Manual duty"
+msgstr "Manual duty"
+
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Manual setup instructions"
@@ -1626,7 +1951,6 @@ msgid "Minor"
 msgstr "Minor"
 
 #: src/components/routes/system/plus-fan-tab.tsx
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Mode"
 msgstr "Mode"
@@ -1658,6 +1982,10 @@ msgstr "Mountpoint"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Neither daemon reports active. The handover is still in progress."
+msgstr "Neither daemon reports active. The handover is still in progress."
 
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/systems-table/systems-table-columns.tsx
@@ -1705,15 +2033,24 @@ msgstr "Network traffic of public interfaces"
 msgid "Network unit"
 msgstr "Network unit"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "No"
 msgstr "No"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "No curve is on record."
+msgstr "No curve is on record."
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "No curve on record."
 msgstr "No curve on record."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "No curve was on record, so every field is new."
+msgstr "No curve was on record, so every field is new."
 
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "No detail data for this pool."
@@ -1724,8 +2061,13 @@ msgid "No fan state is on record."
 msgstr "No fan state is on record."
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "No hand-set duty is on record. One set before an agent restarted would still be driving the fan, and this panel cannot see it."
 msgstr "No hand-set duty is on record. One set before an agent restarted would still be driving the fan, and this panel cannot see it."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No live readings — the dynamic controller is not running"
+msgstr "No live readings — the dynamic controller is not running"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "No logs found."
@@ -1750,6 +2092,14 @@ msgstr "No results."
 #: src/components/routes/system/smart-table.tsx
 msgid "No S.M.A.R.T. attributes available for this device."
 msgstr "No S.M.A.R.T. attributes available for this device."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No state is on record yet."
+msgstr "No state is on record yet."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No state on record"
+msgstr "No state on record"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/systems-table/systems-table.tsx
@@ -1779,6 +2129,10 @@ msgstr "Notifications"
 msgid "Notifications may include recent container log excerpts."
 msgstr "Notifications may include recent container log excerpts."
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Now"
+msgstr "Now"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "NVMe Health"
 msgstr "NVMe Health"
@@ -1790,6 +2144,14 @@ msgstr "OAuth 2 / OIDC support"
 #: src/components/routes/settings/config-yaml.tsx
 msgid "On each restart, systems in the database will be updated to match the systems defined in the file."
 msgstr "On each restart, systems in the database will be updated to match the systems defined in the file."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "One daemon is stopping and the other is starting. Controls are locked until the handover settles."
+msgstr "One daemon is stopping and the other is starting. Controls are locked until the handover settles."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "One of the six duties the daemon can band on"
+msgstr "One of the six duties the daemon can band on"
 
 #: src/lib/alerts.ts
 msgid "One or more containers are unhealthy"
@@ -1856,15 +2218,24 @@ msgstr "Overwrite existing alerts"
 msgid "P-State"
 msgstr "P-State"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgctxt "CPU package"
+msgid "Package"
+msgstr "Package"
+
 #. Software package
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Package"
 msgstr "Package"
 
-#: src/components/routes/system/plus-fan-tab.tsx
-msgctxt "CPU package"
-msgid "Package"
-msgstr "Package"
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Package temp"
+msgstr "Package temp"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Package temperature is at the emergency edge. Full-speed failsafe is driving the fan."
+msgstr "Package temperature is at the emergency edge. Full-speed failsafe is driving the fan."
 
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Package Updates"
@@ -1948,8 +2319,8 @@ msgid "Pending"
 msgstr "Pending"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Per core, named by cpu number, plus the active tuning policy"
-msgstr "Per core, named by cpu number, plus the active tuning policy"
+#~ msgid "Per core, named by cpu number, plus the active tuning policy"
+#~ msgstr "Per core, named by cpu number, plus the active tuning policy"
 
 #: src/components/routes/system/cpu-sheet.tsx
 #: src/components/routes/system/cpu-sheet.tsx
@@ -1979,6 +2350,10 @@ msgstr "Persistence"
 #: src/components/routes/system/raw-capacity-label.tsx
 msgid "Physical device space. True usable capacity is unknown. Pool disk usage alerts are disabled."
 msgstr "Physical device space. True usable capacity is unknown. Pool disk usage alerts are disabled."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Pick 45°C or 50°C, or reduce the load. This panel will not show the target as held."
+msgstr "Pick 45°C or 50°C, or reduce the load. This panel will not show the target as held."
 
 #: src/components/routes/settings/notifications.tsx
 msgid "Please <0>configure an SMTP server</0> to ensure alerts are delivered."
@@ -2095,8 +2470,8 @@ msgid "Quiet Hours"
 msgstr "Quiet Hours"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Radio link. Retry is a difference between two samples, not a counter reading."
-msgstr "Radio link. Retry is a difference between two samples, not a counter reading."
+#~ msgid "Radio link. Retry is a difference between two samples, not a counter reading."
+#~ msgstr "Radio link. Retry is a difference between two samples, not a counter reading."
 
 #: src/components/routes/system/raw-capacity-label.tsx
 #: src/components/routes/system/storage-pools-table.tsx
@@ -2108,6 +2483,10 @@ msgstr "Raw"
 #: src/components/routes/system/charts/storage-pool-charts.tsx
 msgid "Raw usage of storage pool {displayName}"
 msgstr "Raw usage of storage pool {displayName}"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reachable"
+msgstr "Reachable"
 
 #. Disk read
 #. Disk read
@@ -2124,9 +2503,27 @@ msgstr "Read"
 msgid "Read errors"
 msgstr "Read errors"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reading"
+msgstr "Reading"
+
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Reading the fan state…"
 msgstr "Reading the fan state…"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reading the fan target state…"
+msgstr "Reading the fan target state…"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Readings appear once the hub answers."
+msgstr "Readings appear once the hub answers."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reason code"
+msgstr "Reason code"
 
 #: src/components/routes/system/charts/network-charts.tsx
 #: src/components/routes/system/info-bar.tsx
@@ -2141,6 +2538,10 @@ msgstr "Received"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Refresh"
 msgstr "Refresh"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Refreshing the fan target state…"
+msgstr "Refreshing the fan target state…"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Relationships"
@@ -2184,8 +2585,13 @@ msgid "Response time monitoring from agents."
 msgstr "Response time monitoring from agents."
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Restart the curve daemon"
 msgstr "Restart the curve daemon"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Restart the curve daemon so it re-reads the curve"
+msgstr "Restart the curve daemon so it re-reads the curve"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Restarts"
@@ -2196,7 +2602,8 @@ msgstr "Restarts"
 msgid "Resume"
 msgstr "Resume"
 
-#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
@@ -2213,24 +2620,31 @@ msgstr "Retry"
 msgid "Retry since previous sample"
 msgstr "Retry since previous sample"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Return to the curve"
 msgstr "Return to the curve"
+
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Reveal token"
+msgstr "Reveal token"
 
 #. Package version
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Revision"
 msgstr "Revision"
 
-#: src/components/routes/system/info-bar.tsx
-msgid "Root"
-msgstr "Root"
-
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgctxt "Root disk label"
+msgid "Root"
+msgstr "Root"
+
+#: src/components/routes/system/info-bar.tsx
 msgid "Root"
 msgstr "Root"
 
@@ -2254,6 +2668,12 @@ msgstr "S.M.A.R.T. Details"
 #: src/components/routes/system/smart-table.tsx
 msgid "S.M.A.R.T. Self-Test"
 msgstr "S.M.A.R.T. Self-Test"
+
+#. placeholder {0}: Math.round(LIVE_FRESH_MS / 1000)
+#. placeholder {1}: Math.round(SWITCH_SETTLE_MS / 1000)
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Sampled every 5s · stale after {0}s · handover timeout {1}s"
+msgstr "Sampled every 5s · stale after {0}s · handover timeout {1}s"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Save {foo}"
@@ -2310,8 +2730,9 @@ msgid "Seconds between pings (default: 60)"
 msgstr "Seconds between pings (default: 60)"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Sections"
-msgstr "Sections"
+#: src/components/routes/system/plus-sheet.tsx
+#~ msgid "Sections"
+#~ msgstr "Sections"
 
 #. Security update
 #: src/components/routes/system/package-updates-table.tsx
@@ -2400,6 +2821,10 @@ msgstr "Set percentage thresholds for meter colors."
 msgid "Set the following environment variables on your Beszel hub to enable heartbeat monitoring:"
 msgstr "Set the following environment variables on your Beszel hub to enable heartbeat monitoring:"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Setpoints apply in Dynamic mode. Choosing one starts the dynamic controller at that temperature."
+msgstr "Setpoints apply in Dynamic mode. Choosing one starts the dynamic controller at that temperature."
+
 #: src/components/command-palette.tsx
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
@@ -2425,6 +2850,10 @@ msgstr "Settings saved"
 msgid "Show timestamps"
 msgstr "Show timestamps"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Showing the last reading until this poll answers."
+msgstr "Showing the last reading until this poll answers."
+
 #: src/components/login/auth-form.tsx
 msgid "Sign in"
 msgstr "Sign in"
@@ -2442,8 +2871,12 @@ msgid "Skip to content"
 msgstr "Skip to content"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "SMART log. A field the drive omits reads as unknown, not as zero."
-msgstr "SMART log. A field the drive omits reads as unknown, not as zero."
+#~ msgid "SMART log. A field the drive omits reads as unknown, not as zero."
+#~ msgstr "SMART log. A field the drive omits reads as unknown, not as zero."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Smoothed"
+msgstr "Smoothed"
 
 #: src/components/command-palette.tsx
 msgid "SMTP settings"
@@ -2458,10 +2891,15 @@ msgstr "Sort By"
 msgid "stale"
 msgstr "stale"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Stale"
 msgstr "Stale"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Start dynamic tuning"
+msgstr "Start dynamic tuning"
 
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
@@ -2485,6 +2923,12 @@ msgstr "State"
 msgid "Status"
 msgstr "Status"
 
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Stopped"
+msgstr "Stopped"
+
 #: src/components/systemd-table/systemd-table-columns.tsx
 msgid "Sub State"
 msgstr "Sub State"
@@ -2501,6 +2945,21 @@ msgstr "Swap Usage"
 #: src/components/mode-toggle.tsx
 msgid "Switch theme"
 msgstr "Switch theme"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switch to Dynamic to start the controller. Readings appear here once it publishes its first sample."
+msgstr "Switch to Dynamic to start the controller. Readings appear here once it publishes its first sample."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switching"
+msgstr "Switching"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switching the fan controller…"
+msgstr "Switching the fan controller…"
 
 #: src/components/alerts-history-columns.tsx
 #: src/components/containers-table/containers-table-columns.tsx
@@ -2557,14 +3016,22 @@ msgstr "Take manual control"
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Target"
 msgstr "Target"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Target duty"
 msgstr "Target duty"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Target not held"
+msgstr "Target not held"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
@@ -2584,15 +3051,42 @@ msgstr "Temp"
 #: src/components/routes/system/charts/sensor-charts.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 #: src/components/routes/system/plus-sheet.tsx
 #: src/lib/alerts.ts
 msgid "Temperature"
 msgstr "Temperature"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Temperature edges"
+msgstr "Temperature edges"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Temperature response"
+#~ msgstr "Temperature response"
+
+#. placeholder {0}: labelTicks.join(", ")
+#. placeholder {1}: labelDuties.join(", ")
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Temperature ticks {0} degrees Celsius. Fan power ticks {1} percent."
+msgstr "Temperature ticks {0} degrees Celsius. Fan power ticks {1} percent."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Temperature to fan power"
+#~ msgstr "Temperature to fan power"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Temperature unavailable, so no operating point is shown."
+#~ msgstr "Temperature unavailable, so no operating point is shown."
+
 #: src/components/routes/settings/general.tsx
 msgid "Temperature unit"
 msgstr "Temperature unit"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "temperature unknown"
+msgstr "temperature unknown"
 
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Temperatures of system sensors"
@@ -2618,6 +3112,25 @@ msgstr "That duty is not one this firmware accepts."
 msgid "The change was not confirmed, so the fan was left alone."
 msgstr "The change was not confirmed, so the fan was left alone."
 
+#. placeholder {0}: view.ageS ?? 0
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller has not published a sample in {0} seconds. The numbers below are the last reading and may not describe the fan right now."
+msgstr "The controller has not published a sample in {0} seconds. The numbers below are the last reading and may not describe the fan right now."
+
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#~ msgid "The controller has not published a sample in {0} seconds. The numbers below may not describe the fan right now."
+#~ msgstr "The controller has not published a sample in {0} seconds. The numbers below may not describe the fan right now."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller is running but has not published a sample yet. This is normal for a few seconds after a switch."
+msgstr "The controller is running but has not published a sample yet. This is normal for a few seconds after a switch."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller is saturating its duty command toward full speed."
+msgstr "The controller is saturating its duty command toward full speed."
+
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The current duty could not be read; the fan's present duty is unknown."
 msgstr "The current duty could not be read; the fan's present duty is unknown."
@@ -2631,6 +3144,12 @@ msgid "The curve daemon is not running, so it is not driving the fan."
 msgstr "The curve daemon is not running, so it is not driving the fan."
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
+msgstr "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "The curve daemon owns the fan; stop it before setting a duty by hand."
 msgstr "The curve daemon owns the fan; stop it before setting a duty by hand."
 
@@ -2639,8 +3158,35 @@ msgid "The curve failed validation and was rejected before anything was written.
 msgstr "The curve failed validation and was rejected before anything was written."
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve is not driving the fan right now."
+msgstr "The curve is not driving the fan right now."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve on disk is re-read by the daemon."
+msgstr "The curve on disk is re-read by the daemon."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The daemon has no curve to follow. A duty can still be set by hand."
+msgstr "The daemon has no curve to follow. A duty can still be set by hand."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "The daemon picks the curve up on its next restart."
 msgstr "The daemon picks the curve up on its next restart."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The dynamic controller is stopping and the ladder curve with its daily profile timer is resuming. Controls are locked until one owns the fan."
+msgstr "The dynamic controller is stopping and the ladder curve with its daily profile timer is resuming. Controls are locked until one owns the fan."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume."
+#~ msgstr "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume. Only one controller may own the fan."
+msgstr "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume. Only one controller may own the fan."
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The fan control device refused the write."
@@ -2658,9 +3204,67 @@ msgstr "The fan state could not be read."
 msgid "The fan state could not be refreshed. Showing the last reading."
 msgstr "The fan state could not be refreshed. Showing the last reading."
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The fan target state could not be read."
+msgstr "The fan target state could not be read."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub answered in a shape this panel cannot read."
+msgstr "The hub answered in a shape this panel cannot read."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub answered, but the result could not be read. The mode may already have changed; check the state before switching again."
+msgstr "The hub answered, but the result could not be read. The mode may already have changed; check the state before switching again."
+
 #: src/components/systems-table/systems-table.tsx
 msgid "The hub could not be reached. Check the connection and try again."
 msgstr "The hub could not be reached. Check the connection and try again."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub did not answer."
+msgstr "The hub did not answer."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
+msgstr "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub refused the mode change."
+msgstr "The hub refused the mode change."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub refused to report the fan target state."
+msgstr "The hub refused to report the fan target state."
+
+#. placeholder {0}: pending?.targetC ?? selected
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {0}°C."
+msgstr "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {0}°C."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirm}°C."
+#~ msgstr "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirm}°C."
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirmLabel}°C."
+msgstr "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirmLabel}°C."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The ladder daemon is stopping and the dynamic controller is starting. Controls are locked until one owns the fan."
+msgstr "The ladder daemon is stopping and the dynamic controller is starting. Controls are locked until one owns the fan."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "The marker is the duty read back from the fan; the outline is the configured step curve."
+#~ msgstr "The marker is the duty read back from the fan; the outline is the configured step curve."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The mode change did not complete."
+msgstr "The mode change did not complete."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The mode change never reached the hub."
+msgstr "The mode change never reached the hub."
 
 #: src/components/routes/settings/heartbeat.tsx
 msgid "The overall status is <0>ok</0> when all systems are up, <1>warn</1> when alerts are triggered, and <2>error</2> when any system is down."
@@ -2678,14 +3282,25 @@ msgstr "The package temperature could not be read, so no duty was written and th
 msgid "The package temperature could not be read."
 msgstr "The package temperature could not be read."
 
+#. placeholder {0}: fmtTemp(reach.floorC)
+#. placeholder {1}: reach.gapC === null ? UNKNOWN : `${reach.gapC} °C`
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The physical floor at the current load is {0}. Full speed still leaves a shortfall of {1}; the target is reported as NOT held."
+msgstr "The physical floor at the current load is {0}. Full speed still leaves a shortfall of {1}; the target is reported as NOT held."
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The previous duty could not be restored: the fan is holding one you did not ask for."
 msgstr "The previous duty could not be restored: the fan is holding one you did not ask for."
 
-#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The request never reached the server."
 msgstr "The request never reached the server."
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
+msgstr "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The server refused this for a reason this build does not know."
@@ -2696,9 +3311,10 @@ msgid "The server refused this without naming a reason, so nothing can be conclu
 msgstr "The server refused this without naming a reason, so nothing can be concluded about the fan."
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
-msgstr "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
+#~ msgid "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
+#~ msgstr "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The write did not complete."
 msgstr "The write did not complete."
@@ -2712,6 +3328,7 @@ msgid "Thermal guard holding"
 msgstr "Thermal guard holding"
 
 #: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Thermal Zones"
 msgstr "Thermal Zones"
 
@@ -2722,6 +3339,18 @@ msgstr "Thermal zones, per core frequency, NVMe health, WiFi and fan"
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "This action cannot be undone. This will permanently delete all current records for {name} from the database."
 msgstr "This action cannot be undone. This will permanently delete all current records for {name} from the database."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
+msgstr "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "This panel and the hub disagree about the request format. Update the hub or reload the page."
+msgstr "This panel and the hub disagree about the request format. Update the hub or reload the page."
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "This temperature is below what the fan can reach at the current load; running at full power and reporting the shortfall instead of claiming it is held."
+#~ msgstr "This temperature is below what the fan can reach at the current load; running at full power and reporting the shortfall instead of claiming it is held."
 
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
@@ -2748,6 +3377,10 @@ msgstr "To email(s)"
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Token"
 msgstr "Token"
+
+#: src/components/token-value.tsx
+msgid "Token hidden"
+msgstr "Token hidden"
 
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/layout.tsx
@@ -2865,6 +3498,11 @@ msgstr "Triggers when status switches between up and down"
 msgid "Triggers when usage of any disk exceeds a threshold"
 msgstr "Triggers when usage of any disk exceeds a threshold"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Trim"
+msgstr "Trim"
+
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
@@ -2872,6 +3510,7 @@ msgstr "Triggers when usage of any disk exceeds a threshold"
 msgid "Type"
 msgstr "Type"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
@@ -2894,6 +3533,7 @@ msgstr "Unit preferences"
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Universal token"
 msgstr "Universal token"
 
@@ -2913,6 +3553,7 @@ msgstr "Unlimited"
 msgid "Unsafe Shutdowns"
 msgstr "Unsafe Shutdowns"
 
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
@@ -2939,8 +3580,8 @@ msgstr "Update"
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/info-bar.tsx
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
@@ -3023,8 +3664,6 @@ msgstr "View details"
 #: src/components/routes/system/cpu-sheet.tsx
 #: src/components/routes/system/disk-io-sheet.tsx
 #: src/components/routes/system/network-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
 msgid "View more"
 msgstr "View more"
 
@@ -3040,6 +3679,11 @@ msgstr "Visible Fields"
 #: src/components/routes/system/chart-card.tsx
 msgid "Waiting for enough records to display"
 msgstr "Waiting for enough records to display"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Waiting for the first live sample"
+msgstr "Waiting for the first live sample"
 
 #: src/components/routes/settings/general.tsx
 msgid "Want to help improve our translations? Check <0>Crowdin</0> for details."
@@ -3107,10 +3751,15 @@ msgstr "Write errors"
 msgid "Write this curve to the disk"
 msgstr "Write this curve to the disk"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Write this duty to the firmware"
 msgstr "Write this duty to the firmware"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
+msgstr "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
 
 #: src/components/routes/settings/layout.tsx
 msgid "YAML Config"
@@ -3121,6 +3770,7 @@ msgstr "YAML Config"
 msgid "YAML Configuration"
 msgstr "YAML Configuration"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -3130,123 +3780,3 @@ msgstr "Yes"
 #: src/components/routes/settings/layout.tsx
 msgid "Your user settings have been updated."
 msgstr "Your user settings have been updated."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
-msgstr "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
-
-#: src/components/routes/system/plus-sheet.tsx
-msgid "{hidden} more in Extended metrics"
-msgstr "{hidden} more in Extended metrics"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Full-speed backstop fixed"
-msgstr "Full-speed backstop fixed"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Edit curve"
-msgstr "Edit curve"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
-msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
-msgstr "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Temperature unavailable, so no operating point is shown."
-msgstr "Temperature unavailable, so no operating point is shown."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve is not driving the fan right now."
-msgstr "The curve is not driving the fan right now."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C → emergency duty {1}%"
-msgstr "{0}°C → emergency duty {1}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C → {1}% · next {2}°C → {3}%"
-msgstr "{0}°C → {1}% · next {2}°C → {3}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}% → {1}% → {2}%"
-msgstr "{0}% → {1}% → {2}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Idle temperature"
-msgstr "Idle temperature"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "One of the six duties the daemon can band on"
-msgstr "One of the six duties the daemon can band on"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
-msgstr "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
-msgstr "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Restart the curve daemon so it re-reads the curve"
-msgstr "Restart the curve daemon so it re-reads the curve"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve on disk is re-read by the daemon."
-msgstr "The curve on disk is re-read by the daemon."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "No curve was on record, so every field is new."
-msgstr "No curve was on record, so every field is new."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Backstop fixed"
-msgstr "Backstop fixed"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Temperature edges"
-msgstr "Temperature edges"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Emergency latch"
-msgstr "Emergency latch"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Duties"
-msgstr "Duties"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C latch · releases below {1}°C"
-msgstr "{0}°C latch · releases below {1}°C"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "at {0}"
-msgstr "at {0}"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "temperature unknown"
-msgstr "temperature unknown"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Discard unsaved changes?"
-msgstr "Discard unsaved changes?"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
-msgstr "Closing the editor now throws away every field you changed. Nothing has been written to disk."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
-msgstr "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Keep editing"
-msgstr "Keep editing"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The daemon has no curve to follow. A duty can still be set by hand."
-msgstr "The daemon has no curve to follow. A duty can still be set by hand."

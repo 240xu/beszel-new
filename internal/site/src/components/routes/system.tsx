@@ -28,7 +28,7 @@ import { LoadAverageChart } from "./system/charts/load-average-chart"
 import { ContainerIcon, CpuIcon, HardDriveIcon, NetworkIcon, PackageIcon, TerminalSquareIcon } from "lucide-react"
 import { GpuIcon } from "../ui/icons"
 
-const PlusFanTab = lazy(() => import("./system/plus-fan-tab").then((m) => ({ default: m.PlusFanTab })))
+const PlusFanTab = lazy(() => import("./system/fan-control-plane").then((m) => ({ default: m.FanControlPlane })))
 const SystemdTable = lazy(() => import("../systemd-table/systemd-table"))
 const ContainersTable = lazy(() => import("../containers-table/containers-table"))
 

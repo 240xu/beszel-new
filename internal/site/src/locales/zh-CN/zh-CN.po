@@ -18,42 +18,6 @@ msgstr ""
 "X-Crowdin-File: /main/internal/site/src/locales/en/en.po\n"
 "X-Crowdin-File-ID: 32\n"
 
-#: src/components/token-value.tsx
-msgid "Agent token"
-msgstr "代理程序令牌"
-
-#: src/components/token-value.tsx
-msgid "Copy token"
-msgstr "复制令牌"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
-msgstr "风扇写入在连续失败后已锁定。在控制路径恢复前，会持续保持最后一次已验证的档位。"
-
-#: src/components/token-value.tsx
-msgid "Hide token"
-msgstr "隐藏令牌"
-
-#: src/components/routes/system/plus-sheet.tsx
-msgid "Lifetime counters"
-msgstr "累计计数"
-
-#: src/components/token-value.tsx
-msgid "Reveal token"
-msgstr "显示令牌"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
-msgstr "中枢正在依据一项无法验证的读数动作。中枢正在依据一项无法验证的读数动作。在传感器恢复前，会持续保持紧急档位。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
-msgstr "面板与中枢对请求格式的理解不一致，因此没有向风扇发送任何指令。请更新中枢或重新加载页面。"
-
-#: src/components/token-value.tsx
-msgid "Token hidden"
-msgstr "令牌已隐藏"
-
 #. placeholder {0}: data.length
 #: src/components/systems-table/systems-table.tsx
 msgid "{0, plural, one {# system} other {# systems}}"
@@ -76,6 +40,38 @@ msgstr "已选择 {0} / {1} 行"
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "{0} selected"
 msgstr "已选择 {0} 个"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.e
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "{0}% → {1}% → {2}%"
+msgstr "{0}% → {1}% → {2}%"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "{0}°C → {1}% · next {2}°C → {3}%"
+#~ msgstr "{0}°C → {1}% · 下一个 {2}°C → {3}%"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "{0}°C → emergency duty {1}%"
+#~ msgstr "{0}°C → 紧急占空 {1}%"
+
+#. placeholder {0}: reach.targetC
+#. placeholder {0}: state.target_c
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{0}°C cannot be reached — even at full speed"
+msgstr "{0}°C 无法达到——即使满速也达不到"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "{0}°C idle · {1}°C last band · {2}°C lock, releases below {3}°C · {4} → {5} → {6}%"
+#~ msgstr "{0}°C 怠速 · {1}°C 末档 · {2}°C 锁定，低于 {3}°C 释放 · {4} → {5} → {6}%"
+
+#. placeholder {0}: curve.emerg
+#. placeholder {1}: curve.emerg_rel
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "{0}°C latch · releases below {1}°C"
+msgstr "{0}°C 锁定 · 低于 {1}°C 释放"
 
 #: src/components/active-alerts.tsx
 msgid "{alertCount, plural, one {# active alert} other {# active alerts}}"
@@ -109,6 +105,10 @@ msgstr "{daysLeft, plural, other {# 天}}"
 msgid "{diskName} I/O"
 msgstr "{diskName} I/O"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "{hidden} more in Extended metrics"
+msgstr "另有 {hidden} 项在扩展指标中"
+
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "{numFailed, plural, one {# failed service} other {# failed services}}"
 msgstr "{numFailed, plural, other {# 个失败服务}}"
@@ -116,6 +116,14 @@ msgstr "{numFailed, plural, other {# 个失败服务}}"
 #: src/components/active-alerts.tsx
 msgid "{systemCount, plural, one {Across # system} other {Across # systems}}"
 msgstr "{systemCount, plural, one {涉及 # 个系统} other {涉及 # 个系统}}"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{text} ({ageS}s ago)"
+msgstr "{text}（{ageS} 秒前）"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "{text} (stale, {ageS}s ago)"
+msgstr "{text}（已过期，{ageS} 秒前）"
 
 #: src/components/routes/system/info-bar.tsx
 msgid "{threads, plural, one {# thread} other {# threads}}"
@@ -163,6 +171,10 @@ msgstr "24 小时"
 msgid "30 days"
 msgstr "30 天"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "35°C is usually below this chassis's physical floor"
+msgstr "35°C 通常低于本机物理散热下限"
+
 #. Load average
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "5 min"
@@ -189,6 +201,9 @@ msgstr "操作"
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/heartbeat.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 msgid "Active"
 msgstr "活跃"
 
@@ -256,6 +271,10 @@ msgstr "设置环境变量后，重新启动您的 Beszel hub 以使更改生效
 msgid "Agent"
 msgstr "客户端"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Agent token"
+msgstr "代理程序令牌"
+
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/layout.tsx
@@ -306,6 +325,20 @@ msgstr "您确定要删除 {name} 吗？"
 msgid "Are you sure?"
 msgstr "您确定吗？"
 
+#. placeholder {0}: fmtCelsius(state.pkg_temp_c)
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "at {0}"
+msgstr "于 {0}"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "At full speed"
+msgstr "满速"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "At full speed the fan may still not hold 35°C. The panel will report the floor and the shortfall instead of claiming the target is held."
+msgstr "即使满速，风扇也可能无法维持 35°C。面板会如实报告物理下限与差额，不会声称目标已达成。"
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Auto"
 msgstr "自动"
@@ -314,13 +347,13 @@ msgstr "自动"
 msgid "Automatic copy requires a secure context."
 msgstr "自动复制所需的安全上下文。"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "可用"
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "可用"
 
@@ -387,6 +420,10 @@ msgstr "1 小时平均"
 msgid "Awaiting restart"
 msgstr "等待重启"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Backstop fixed"
+msgstr "后备值已固定"
+
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 msgid "Backups"
@@ -435,10 +472,6 @@ msgstr "Beszel 支持 OpenID Connect 和其他 OAuth2 认证方式。"
 msgid "Beszel uses <0>Shoutrrr</0> to integrate with popular notification services."
 msgstr "Beszel 使用 <0>Shoutrrr</0> 以实现与常见的通知服务集成。"
 
-#: src/components/routes/system/plus-sheet.tsx
-msgid "beszel-new"
-msgstr "beszel-new"
-
 #: src/components/add-system.tsx
 msgid "Binary"
 msgstr "二进制"
@@ -451,6 +484,10 @@ msgstr "比特 (Kbps, Mbps, Gbps)"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Boot state"
 msgstr "启动状态"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Both daemons report active. pfan-mode has not finished the handover."
+msgstr "两个守护进程都报告为运行中，pfan-mode 尚未完成交接。"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
@@ -485,6 +522,8 @@ msgstr "可停止"
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Cancel"
@@ -536,6 +575,11 @@ msgstr "更改常规应用程序选项。"
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Change the curve daemon's state"
 msgstr "更改曲线守护进程的状态"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Change the expected temperature"
+msgstr "更改预期散热温度"
 
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Charge"
@@ -609,13 +653,13 @@ msgstr "点击设备查看更多信息。"
 msgid "Click on a pool to view vdev and dataset details."
 msgstr "点击存储池以查看 vdev 和数据集详情。"
 
-#: src/components/systems-table/systems-table.tsx
-#~ msgid "Click on a system to view more information."
-#~ msgstr "点击系统查看更多信息。"
-
 #: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "点击复制"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
+msgstr "现在关闭编辑器会丢弃你改过的每一个字段。磁盘上还没有写入任何内容。"
 
 #: src/components/login/forgot-pass-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -638,6 +682,22 @@ msgstr "配置您接收警报通知的方式。"
 msgid "Configure response monitoring from this agent."
 msgstr "从此客户端配置响应监控。"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Configured ladder"
+msgstr "配置阶梯"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Configured step"
+msgstr "配置阶梯"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Configured step {skeleton}% → {duty}% ({gapText})"
+#~ msgstr "配置阶梯 {skeleton}% → {duty}% ({gapText})"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Confirm"
 msgstr "确认写入"
@@ -677,9 +737,24 @@ msgstr "容器"
 msgid "Continue"
 msgstr "继续"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Continuous range"
+msgstr "连续调节区间"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Controller"
+msgstr "控制器"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Controller Busy (min)"
 msgstr "控制器忙碌时间（分钟）"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Controls are locked while the handover settles. Repeated clicks would start a second switch."
+msgstr "交接完成前控件已锁定；重复点击会发起第二次切换。"
 
 #: src/lib/utils.ts
 msgid "Copied to clipboard"
@@ -740,6 +815,11 @@ msgstr "复制下面的客户端安装命令，或使用<0>通用令牌</0>自�
 #: src/components/add-system.tsx
 msgid "Copy the<0>docker-compose.yml</0> content for the agent below, or register agents automatically with a <1>universal token</1>."
 msgstr "复制下面的客户端<0>docker-compose.yml</0>内容，或使用<1>通用令牌</1>自动注册客户端。"
+
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Copy token"
+msgstr "复制令牌"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Copy YAML"
@@ -814,8 +894,8 @@ msgid "Critical Comp Time (min)"
 msgstr "严重压缩时间（分钟）"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Cumulative counters, including veth pairs and docker bridges"
-msgstr "累计计数器，包含 veth 对与 docker 网桥"
+#~ msgid "Cumulative counters, including veth pairs and docker bridges"
+#~ msgstr "累计计数器，包含 veth 对与 docker 网桥"
 
 #: src/components/routes/system/disk-io-sheet.tsx
 msgid "Cumulative data read since boot"
@@ -853,11 +933,24 @@ msgstr "当前"
 msgid "Current state"
 msgstr "当前状态"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Curve"
+msgstr "曲线"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Curve active"
+msgstr "曲线生效中"
+
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Curve running"
 msgstr "曲线运行中"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Curve stopped"
@@ -872,6 +965,10 @@ msgstr "循环次数"
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Daily"
 msgstr "每日"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Daily profile timer"
+msgstr "每日时段定时器"
 
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Data Read (cumulative)"
@@ -903,6 +1000,10 @@ msgstr "删除"
 msgid "Delete fingerprint"
 msgstr "删除指纹"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Delivered law"
+msgstr "交付律"
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Description"
 msgstr "描述"
@@ -911,18 +1012,31 @@ msgstr "描述"
 msgid "Detail"
 msgstr "详情"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Details"
+msgstr "详情"
+
 #: src/components/routes/system/smart-table.tsx
 msgid "Device"
 msgstr "设备"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Discard changes"
 msgstr "放弃更改"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Discard unsaved changes?"
+msgstr "放弃未保存的更改？"
 
 #. Context: Battery state
 #: src/lib/i18n.ts
 msgid "Discharging"
 msgstr "放电中"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Discrete duty steps; arrow keys move one step, Page Up and Page Down move two."
+msgstr "离散档位；方向键移动一档，Page Up / Page Down 移动两档。"
 
 #: src/components/routes/system.tsx
 #: src/components/routes/system/info-bar.tsx
@@ -945,6 +1059,7 @@ msgstr "{extraFsName}的磁盘使用"
 
 #: src/components/alert-banner-sheet.tsx
 #: src/components/alert-banner-sheet.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 msgid "Dismiss"
 msgstr "忽略"
 
@@ -995,6 +1110,11 @@ msgid "Duration"
 msgstr "持续时间"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "Duties"
+msgstr "占空比"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Duty"
@@ -1007,12 +1127,39 @@ msgid "duty {0} to {1}"
 msgstr "占空比 {0} 至 {1}"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Duty programmed, duty applied and package temperature."
-msgstr "已设定的档位、实际占空比以及封装温度。"
+#~ msgid "Duty programmed, duty applied and package temperature."
+#~ msgstr "已设定的档位、实际占空比以及封装温度。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Duty written to the firmware. Nothing writes it back afterwards: the firmware reads zero as zero percent, so returning the fan to its curve is yours to do."
 msgstr "占空比已写入固件。此后不会再有任何写入把它改回去：固件把零读作 0%，所以把风扇交还给曲线需要由你自己来操作。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Dwell"
+#~ msgstr "驻留"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic"
+msgstr "动态"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Dynamic active"
+msgstr "动态调优中"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic daemon"
+msgstr "动态守护进程"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Dynamic tuning"
+msgstr "动态调优"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Dynamic tuning has taken over; the step curve is not running."
+#~ msgstr "动态调优已接管，阶梯曲线未在执行。"
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/quiet-hours.tsx
@@ -1025,9 +1172,20 @@ msgstr "编辑"
 msgid "Edit {foo}"
 msgstr "编辑 {foo}"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Edit curve"
+msgstr "编辑曲线"
+
 #: src/components/add-system.tsx
 msgid "Edit System"
 msgstr "编辑 系统"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "EMA temp"
+msgstr "EMA 温度"
 
 #: src/components/login/auth-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -1038,6 +1196,15 @@ msgstr "电子邮件"
 #: src/components/routes/settings/notifications.tsx
 msgid "Email notifications"
 msgstr "电子邮件通知"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Emergency"
+msgstr "应急"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Emergency latch"
+msgstr "紧急锁定"
 
 #. Context: Battery state
 #: src/lib/i18n.ts
@@ -1098,6 +1265,10 @@ msgstr "EPP"
 msgid "Error"
 msgstr "错误"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
+msgstr "所有字段都会被写入，包括本表单没有提供的那些。daemon 只在启动时读取一次文件。"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Every value beyond the preview card. A reading the agent did not report is absent, not zero."
 msgstr "预览卡之外的每个值。Agent 未上报的读数显示为缺失，而不是零。"
@@ -1125,6 +1296,10 @@ msgstr "未在<0>config.yml</0>中定义的客户端将被删除。请定期备�
 msgid "Exited active"
 msgstr "退出活动状态"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Expected temperature"
+msgstr "预期散热温度"
+
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 msgid "Expired"
 msgstr "已过期"
@@ -1146,8 +1321,14 @@ msgid "Export your current systems configuration."
 msgstr "导出您当前的系统配置。"
 
 #: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Extended metrics"
 msgstr "扩展指标"
+
+#: src/lib/pro-fan-state.ts
+msgid "Extension of upstream Beszel: one control plane for the curve and the dynamic controller, read from a single state."
+msgstr "基于上游 Beszel 的扩展：曲线与动态控制器共用一套控制平面，从单一状态读取。"
 
 #: src/components/routes/settings/general.tsx
 msgid "Fahrenheit (°F)"
@@ -1213,10 +1394,15 @@ msgstr "更新监控失败。"
 msgid "Failed: {0}"
 msgstr "失败: {0}"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Failsafe"
+msgstr "失效保护"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Fan"
 msgstr "风扇"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Fan control is latched open after repeated failures; nothing was written."
 msgstr "风扇控制因反复失败已被锁定断开；本次没有写入任何内容。"
@@ -1225,9 +1411,74 @@ msgstr "风扇控制因反复失败已被锁定断开；本次没有写入任何
 msgid "Fan control is only implemented on Linux."
 msgstr "风扇控制仅在 Linux 上实现。"
 
+#: src/lib/pro-fan-state.ts
+msgid "Fan control plane"
+msgstr "风扇控制平面"
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
+msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. {axisDescription}"
+#~ msgstr ""
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#. placeholder {5}: proPoint.tempC
+#. placeholder {6}: proPoint.dutyPct
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
+msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。当前 {5} 度，需要 {6}%。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent. {axisDescription}"
+#~ msgstr ""
+
+#. placeholder {0}: curve.l0
+#. placeholder {1}: curve.l5
+#. placeholder {2}: curve.t5
+#. placeholder {3}: curve.e
+#. placeholder {4}: curve.emerg
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {tempC} degrees, fan power {duty} percent."
+msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。当前 {tempC} 度，风力 {duty}%。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Fan ownership"
+msgstr "风扇控制权"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan power"
+msgstr "风力"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Fan writes are latched after repeated failures. The last verified duty is held until the control path recovers."
+msgstr "风扇写入在连续失败后已锁定。在控制路径恢复前，会持续保持最后一次已验证的档位。"
+
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Fans"
 msgstr "风扇"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Feedforward"
+msgstr "前馈档位"
 
 #: src/components/containers-table/containers-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
@@ -1254,6 +1505,16 @@ msgstr "固件"
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Firmware Fan Table"
 msgstr "固件风扇表"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Floor"
+msgstr "物理下限"
+
+#. placeholder {0}: fmtTemp(reach.floorC)
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Floor {0}"
+msgstr "下限 {0}"
 
 #: src/components/alerts/alerts-sheet.tsx
 msgid "For <0>{min}</0> {min, plural, one {minute} other {minutes}}"
@@ -1286,6 +1547,10 @@ msgid "Full"
 msgstr "全宽"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "Full-speed backstop fixed"
+msgstr "全速后备值已固定"
+
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Full-speed backstop: the firmware carries this value, so it is fixed here."
 msgstr "全速兜底：固件自带此值，因此在此固定。"
 
@@ -1293,6 +1558,10 @@ msgstr "全速兜底：固件自带此值，因此在此固定。"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Fullscreen"
 msgstr "全屏"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Gain"
+#~ msgstr "增益"
 
 #. Context: General settings
 #: src/components/routes/settings/general.tsx
@@ -1366,6 +1635,15 @@ msgstr "心跳发送成功"
 msgid "Hide timestamps"
 msgstr "隐藏时间戳"
 
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Hide token"
+msgstr "隐藏令牌"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Hold the expected dissipation temperature by adjusting fan power to the current load, instead of following a fixed curve."
+msgstr "按当前负载动态调整风力，把机器维持在预期散热温度，而不是沿固定曲线运行。"
+
 #: src/components/navbar.tsx
 msgid "Home"
 msgstr "首页"
@@ -1388,9 +1666,17 @@ msgstr "HTTP 方法"
 msgid "HTTP method: POST, GET, or HEAD (default: POST)"
 msgstr "HTTP 方法：POST、GET 或 HEAD (默认：POST)"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "HTTP status"
+msgstr "HTTP 状态"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "HWP Dynamic Boost"
 msgstr "HWP 动态加速"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Hysteresis"
+#~ msgstr "滞回"
 
 #: src/components/routes/system/disk-io-sheet.tsx
 msgctxt "Disk I/O average operation time (iostat await)"
@@ -1408,10 +1694,13 @@ msgid "I/O Utilization"
 msgstr "I/O 利用率"
 
 #. Context: Battery state
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/lib/i18n.ts
 msgid "Idle"
 msgstr "闲置"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Idle temperature"
+msgstr "怠速温度"
 
 #: src/components/login/forgot-pass-form.tsx
 msgid "If you've lost the password to your admin account, you may reset it using the following command."
@@ -1446,8 +1735,8 @@ msgid "Install the agent on a machine to start monitoring it here."
 msgstr "在机器上安装 Agent 后即可在此开始监控。"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
-msgstr "Intel DPTF 传感器。采集器读不到的传感区会被略去，而不是显示为零。"
+#~ msgid "Intel DPTF sensors. A zone the collector could not read is left out rather than shown as zero."
+#~ msgstr "Intel DPTF 传感器。采集器读不到的传感区会被略去，而不是显示为零。"
 
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Interface"
@@ -1467,9 +1756,21 @@ msgstr "间隔 (秒)"
 msgid "Invalid email address."
 msgstr "无效的电子邮件地址。"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Keep editing"
+msgstr "继续编辑"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Ladder daemon"
+msgstr "阶梯守护进程"
+
 #: src/components/routes/settings/general.tsx
 msgid "Language"
 msgstr "语言"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Last band"
+#~ msgstr "末档"
 
 #: src/components/systems-table/systems-table.tsx
 msgid "Layout"
@@ -1483,10 +1784,30 @@ msgstr "布局宽度"
 msgid "Lifecycle"
 msgstr "生命周期"
 
+#: src/components/routes/system/plus-sheet.tsx
+msgid "Lifetime counters"
+msgstr "累计计数"
+
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "limit"
 msgstr "限制"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Live readings"
+msgstr "实时读数"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Live readings are stale"
+msgstr "实时读数已过期"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Load"
+msgstr "负载"
 
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "Load Average"
@@ -1575,6 +1896,10 @@ msgstr "管理显示和通知偏好。"
 msgid "Manual"
 msgstr "手动"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Manual duty"
+msgstr "手动档位"
+
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Manual setup instructions"
@@ -1631,7 +1956,6 @@ msgid "Minor"
 msgstr "次要"
 
 #: src/components/routes/system/plus-fan-tab.tsx
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 msgid "Mode"
 msgstr "模式"
@@ -1663,6 +1987,10 @@ msgstr "挂载点"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Name"
 msgstr "名称"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Neither daemon reports active. The handover is still in progress."
+msgstr "两个守护进程都未报告为运行中，交接仍在进行。"
 
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/systems-table/systems-table-columns.tsx
@@ -1710,15 +2038,24 @@ msgstr "公共接口的网络流量"
 msgid "Network unit"
 msgstr "网络单位"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "No"
 msgstr "否"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "No curve is on record."
+msgstr "没有曲线配置记录。"
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "No curve on record."
 msgstr "暂无曲线记录。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "No curve was on record, so every field is new."
+msgstr "没有记录的曲线，因此所有字段都是新的。"
 
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "No detail data for this pool."
@@ -1729,8 +2066,13 @@ msgid "No fan state is on record."
 msgstr "暂无风扇状态记录。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "No hand-set duty is on record. One set before an agent restarted would still be driving the fan, and this panel cannot see it."
 msgstr "记录中没有手动设置的占空比。若在代理重启之前设置过，它现在仍会驱动风扇，而本面板看不到这一点。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No live readings — the dynamic controller is not running"
+msgstr "没有实时读数——动态控制器未运行"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "No logs found."
@@ -1755,6 +2097,14 @@ msgstr "无结果。"
 #: src/components/routes/system/smart-table.tsx
 msgid "No S.M.A.R.T. attributes available for this device."
 msgstr "此设备没有可用的 S.M.A.R.T. 属性。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No state is on record yet."
+msgstr "尚无状态记录。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "No state on record"
+msgstr "无状态记录"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/systems-table/systems-table.tsx
@@ -1784,6 +2134,10 @@ msgstr "通知"
 msgid "Notifications may include recent container log excerpts."
 msgstr "通知可能包含近期的容器日志片段。"
 
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "Now"
+msgstr "当前"
+
 #: src/components/routes/system/plus-sheet.tsx
 msgid "NVMe Health"
 msgstr "NVMe 健康状态"
@@ -1795,6 +2149,14 @@ msgstr "支持 OAuth 2/OIDC"
 #: src/components/routes/settings/config-yaml.tsx
 msgid "On each restart, systems in the database will be updated to match the systems defined in the file."
 msgstr "每次重启时，数据库中的系统将更新以匹配文件中定义的系统。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "One daemon is stopping and the other is starting. Controls are locked until the handover settles."
+msgstr "一个守护进程正在停止，另一个正在启动。交接完成前控件保持锁定。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "One of the six duties the daemon can band on"
+msgstr "daemon 可以分档的六个占空比之一"
 
 #: src/lib/alerts.ts
 msgid "One or more containers are unhealthy"
@@ -1861,15 +2223,24 @@ msgstr "覆盖现有警报"
 msgid "P-State"
 msgstr "P 状态"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgctxt "CPU package"
+msgid "Package"
+msgstr "封装"
+
 #. Software package
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Package"
 msgstr "软件包"
 
-#: src/components/routes/system/plus-fan-tab.tsx
-msgctxt "CPU package"
-msgid "Package"
-msgstr "封装"
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Package temp"
+msgstr "封装温度"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Package temperature is at the emergency edge. Full-speed failsafe is driving the fan."
+msgstr "封装温度已达到紧急阈值，满速失效保护正在驱动风扇。"
 
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Package Updates"
@@ -1953,8 +2324,8 @@ msgid "Pending"
 msgstr "等待中"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Per core, named by cpu number, plus the active tuning policy"
-msgstr "按 cpu 编号逐核心列出，并附当前生效的调优策略"
+#~ msgid "Per core, named by cpu number, plus the active tuning policy"
+#~ msgstr "按 cpu 编号逐核心列出，并附当前生效的调优策略"
 
 #: src/components/routes/system/cpu-sheet.tsx
 #: src/components/routes/system/cpu-sheet.tsx
@@ -1984,6 +2355,10 @@ msgstr "持久性"
 #: src/components/routes/system/raw-capacity-label.tsx
 msgid "Physical device space. True usable capacity is unknown. Pool disk usage alerts are disabled."
 msgstr "物理设备空间。真实可用容量未知。存储池磁盘使用率警报已禁用。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Pick 45°C or 50°C, or reduce the load. This panel will not show the target as held."
+msgstr "请选择 45°C 或 50°C，或降低负载。本面板不会把目标显示为已达成。"
 
 #: src/components/routes/settings/notifications.tsx
 msgid "Please <0>configure an SMTP server</0> to ensure alerts are delivered."
@@ -2100,8 +2475,8 @@ msgid "Quiet Hours"
 msgstr "静默时间"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Radio link. Retry is a difference between two samples, not a counter reading."
-msgstr "无线链路。重试是两次采样之间的差值，而不是计数器读数。"
+#~ msgid "Radio link. Retry is a difference between two samples, not a counter reading."
+#~ msgstr "无线链路。重试是两次采样之间的差值，而不是计数器读数。"
 
 #: src/components/routes/system/raw-capacity-label.tsx
 #: src/components/routes/system/storage-pools-table.tsx
@@ -2113,6 +2488,10 @@ msgstr "原始"
 #: src/components/routes/system/charts/storage-pool-charts.tsx
 msgid "Raw usage of storage pool {displayName}"
 msgstr "存储池 {displayName} 的原始使用量"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reachable"
+msgstr "可达"
 
 #. Disk read
 #. Disk read
@@ -2129,9 +2508,27 @@ msgstr "读取"
 msgid "Read errors"
 msgstr "读取错误"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reading"
+msgstr "读取中"
+
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Reading the fan state…"
 msgstr "正在读取风扇状态…"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reading the fan target state…"
+msgstr "正在读取风扇目标状态…"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Readings appear once the hub answers."
+msgstr "中枢应答后即会显示读数。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Reason code"
+msgstr "原因代码"
 
 #: src/components/routes/system/charts/network-charts.tsx
 #: src/components/routes/system/info-bar.tsx
@@ -2146,6 +2543,10 @@ msgstr "接收"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Refresh"
 msgstr "刷新"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Refreshing the fan target state…"
+msgstr "正在刷新风扇目标状态…"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Relationships"
@@ -2189,8 +2590,13 @@ msgid "Response time monitoring from agents."
 msgstr "来自客户端的响应时间监控。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "Restart the curve daemon"
 msgstr "重启曲线守护进程"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Restart the curve daemon so it re-reads the curve"
+msgstr "重启曲线守护进程以重新读取曲线"
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Restarts"
@@ -2201,7 +2607,8 @@ msgstr "重启次数"
 msgid "Resume"
 msgstr "恢复"
 
-#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
@@ -2218,19 +2625,22 @@ msgstr "重试"
 msgid "Retry since previous sample"
 msgstr "自上次采样以来的重试"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Return to the curve"
 msgstr "返回曲线"
 
+#: src/components/token-value.tsx
+#: src/components/token-value.tsx
+msgid "Reveal token"
+msgstr "显示令牌"
+
 #. Package version
 #: src/components/routes/system/package-updates-table.tsx
 msgid "Revision"
 msgstr "修订"
-
-#: src/components/routes/system/info-bar.tsx
-msgid "Root"
-msgstr "根目录"
 
 #: src/components/routes/system/charts/disk-charts.tsx
 #: src/components/routes/system/charts/disk-charts.tsx
@@ -2238,6 +2648,10 @@ msgstr "根目录"
 msgctxt "Root disk label"
 msgid "Root"
 msgstr "根"
+
+#: src/components/routes/system/info-bar.tsx
+msgid "Root"
+msgstr "根目录"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Rotate token"
@@ -2259,6 +2673,12 @@ msgstr "S.M.A.R.T. 详情"
 #: src/components/routes/system/smart-table.tsx
 msgid "S.M.A.R.T. Self-Test"
 msgstr "S.M.A.R.T. 自检"
+
+#. placeholder {0}: Math.round(LIVE_FRESH_MS / 1000)
+#. placeholder {1}: Math.round(SWITCH_SETTLE_MS / 1000)
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Sampled every 5s · stale after {0}s · handover timeout {1}s"
+msgstr "每 5 秒采样一次 · {0} 秒后判为过期 · 交接超时 {1} 秒"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Save {foo}"
@@ -2315,8 +2735,9 @@ msgid "Seconds between pings (default: 60)"
 msgstr "Ping 之间的秒数 (默认：60)"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "Sections"
-msgstr "分区"
+#: src/components/routes/system/plus-sheet.tsx
+#~ msgid "Sections"
+#~ msgstr "分区"
 
 #. Security update
 #: src/components/routes/system/package-updates-table.tsx
@@ -2405,6 +2826,10 @@ msgstr "设置仪表颜色的百分比阈值。"
 msgid "Set the following environment variables on your Beszel hub to enable heartbeat monitoring:"
 msgstr "在您的 Beszel hub 上设置以下环境变量以启用 heartbeat 监控："
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Setpoints apply in Dynamic mode. Choosing one starts the dynamic controller at that temperature."
+msgstr "设定值仅在动态模式下生效。选择后即以该温度启动动态控制器。"
+
 #: src/components/command-palette.tsx
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
@@ -2430,6 +2855,10 @@ msgstr "设置已保存"
 msgid "Show timestamps"
 msgstr "显示时间戳"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Showing the last reading until this poll answers."
+msgstr "本次轮询应答前显示的是上一次读数。"
+
 #: src/components/login/auth-form.tsx
 msgid "Sign in"
 msgstr "登录"
@@ -2447,8 +2876,12 @@ msgid "Skip to content"
 msgstr "跳到主要内容"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "SMART log. A field the drive omits reads as unknown, not as zero."
-msgstr "SMART 日志。驱动器未提供的字段显示为未知，而不是零。"
+#~ msgid "SMART log. A field the drive omits reads as unknown, not as zero."
+#~ msgstr "SMART 日志。驱动器未提供的字段显示为未知，而不是零。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Smoothed"
+msgstr "已平滑"
 
 #: src/components/command-palette.tsx
 msgid "SMTP settings"
@@ -2463,10 +2896,15 @@ msgstr "排序依据"
 msgid "stale"
 msgstr "已过期"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Stale"
 msgstr "数据过期"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Start dynamic tuning"
+msgstr "开启动态调优"
 
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
@@ -2490,6 +2928,12 @@ msgstr "状态"
 msgid "Status"
 msgstr "状态"
 
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Stopped"
+msgstr "已停止"
+
 #: src/components/systemd-table/systemd-table-columns.tsx
 msgid "Sub State"
 msgstr "子状态"
@@ -2506,6 +2950,21 @@ msgstr "SWAP 使用率"
 #: src/components/mode-toggle.tsx
 msgid "Switch theme"
 msgstr "切换主题"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switch to Dynamic to start the controller. Readings appear here once it publishes its first sample."
+msgstr "切换到动态模式即可启动控制器；它发布首个样本后，读数会显示在此处。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switching"
+msgstr "切换中"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Switching the fan controller…"
+msgstr "正在切换风扇控制器…"
 
 #: src/components/alerts-history-columns.tsx
 #: src/components/containers-table/containers-table-columns.tsx
@@ -2562,14 +3021,22 @@ msgstr "接管手动控制"
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Target"
 msgstr "目标"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Target duty"
 msgstr "目标占空比"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Target not held"
+msgstr "目标未达成"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
@@ -2589,15 +3056,42 @@ msgstr "温度"
 #: src/components/routes/system/charts/sensor-charts.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-sheet.tsx
 #: src/components/routes/system/plus-sheet.tsx
 #: src/lib/alerts.ts
 msgid "Temperature"
 msgstr "温度"
 
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Temperature edges"
+msgstr "温度边界"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Temperature response"
+#~ msgstr "温度响应"
+
+#. placeholder {0}: labelTicks.join(", ")
+#. placeholder {1}: labelDuties.join(", ")
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Temperature ticks {0} degrees Celsius. Fan power ticks {1} percent."
+msgstr "温度刻度 {0} 摄氏度。风力刻度 {1}%。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "Temperature to fan power"
+#~ msgstr "温度与风扇档位"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "Temperature unavailable, so no operating point is shown."
+#~ msgstr "温度不可读，因此不显示工作点。"
+
 #: src/components/routes/settings/general.tsx
 msgid "Temperature unit"
 msgstr "温度单位"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "temperature unknown"
+msgstr "温度未知"
 
 #: src/components/routes/system/charts/sensor-charts.tsx
 msgid "Temperatures of system sensors"
@@ -2623,6 +3117,25 @@ msgstr "该占空比不在此固件接受的范围内。"
 msgid "The change was not confirmed, so the fan was left alone."
 msgstr "更改未获确认，因此没有对风扇做任何改动。"
 
+#. placeholder {0}: view.ageS ?? 0
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller has not published a sample in {0} seconds. The numbers below are the last reading and may not describe the fan right now."
+msgstr "控制器已 {0} 秒未发布采样。下方数字为最后一次读数，可能不反映风扇当前状态。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+#~ msgid "The controller has not published a sample in {0} seconds. The numbers below may not describe the fan right now."
+#~ msgstr "控制器已 {0} 秒未发布样本，下方数值可能并不反映风扇当前状态。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller is running but has not published a sample yet. This is normal for a few seconds after a switch."
+msgstr "控制器正在运行，但尚未发布样本。切换后的几秒内属于正常情况。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The controller is saturating its duty command toward full speed."
+msgstr "控制器的占空比指令正趋于满速饱和。"
+
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The current duty could not be read; the fan's present duty is unknown."
 msgstr "当前占空比无法读取——风扇实际占空比未知。"
@@ -2636,6 +3149,12 @@ msgid "The curve daemon is not running, so it is not driving the fan."
 msgstr "曲线守护进程没有运行，因此并未驱动风扇。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
+msgstr "曲线守护进程正在运行它启动时读取的曲线。此后写入的曲线在重启前不会生效。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "The curve daemon owns the fan; stop it before setting a duty by hand."
 msgstr "风扇归曲线守护进程所有；请先停止它，再手动设置占空比。"
 
@@ -2644,8 +3163,35 @@ msgid "The curve failed validation and was rejected before anything was written.
 msgstr "曲线未通过校验，在写入任何内容之前就已被拒绝。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve is not driving the fan right now."
+msgstr "曲线当前未在驱动风扇。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The curve on disk is re-read by the daemon."
+msgstr "磁盘上的曲线将被守护进程重新读取。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The daemon has no curve to follow. A duty can still be set by hand."
+msgstr "守护进程没有曲线可循。仍可手动设置占空比。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
 msgid "The daemon picks the curve up on its next restart."
 msgstr "守护进程将在下次重启时读取该曲线。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The dynamic controller is stopping and the ladder curve with its daily profile timer is resuming. Controls are locked until one owns the fan."
+msgstr "动态控制器正在停止，阶梯曲线及其每日时段定时器正在恢复。在唯一一方接管风扇前，控件保持锁定。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume."
+#~ msgstr "动态控制器将被停止，阶梯曲线及其每日时段定时器会恢复。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The dynamic controller will be stopped and the ladder curve with its daily profile timer will resume. Only one controller may own the fan."
+msgstr "动态控制器将被停止，阶梯曲线及其每日时段定时器会恢复。同一时间只允许一个控制器拥有风扇。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The fan control device refused the write."
@@ -2663,9 +3209,67 @@ msgstr "无法读取风扇状态。"
 msgid "The fan state could not be refreshed. Showing the last reading."
 msgstr "无法刷新风扇状态，显示上次读数。"
 
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The fan target state could not be read."
+msgstr "无法读取风扇目标状态。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub answered in a shape this panel cannot read."
+msgstr "中枢返回的数据格式本面板无法解析。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub answered, but the result could not be read. The mode may already have changed; check the state before switching again."
+msgstr "中枢已应答，但结果无法读取。模式可能已经改变；再次切换前请先核对状态。"
+
 #: src/components/systems-table/systems-table.tsx
 msgid "The hub could not be reached. Check the connection and try again."
 msgstr "无法连接 Hub，请检查连接后重试。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub did not answer."
+msgstr "中枢没有应答。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The hub is acting on a reading it could not verify. The emergency duty is held until the sensor recovers."
+msgstr "中枢正在依据一项无法验证的读数动作。中枢正在依据一项无法验证的读数动作。在传感器恢复前，会持续保持紧急档位。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub refused the mode change."
+msgstr "中枢拒绝了模式切换。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The hub refused to report the fan target state."
+msgstr "中枢拒绝报告风扇目标状态。"
+
+#. placeholder {0}: pending?.targetC ?? selected
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {0}°C."
+msgstr "阶梯守护及其每日时段定时器将被停止，动态控制器会以 {0}°C 接管风扇。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirm}°C."
+#~ msgstr "阶梯守护及其每日时段定时器将被停止，动态控制器会以 {confirm}°C 接管风扇。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+msgid "The ladder daemon and its daily profile timer will be stopped, and the dynamic controller will take over the fan at {confirmLabel}°C."
+msgstr "阶梯守护及其每日时段定时器将被停止，动态控制器会以 {confirmLabel}°C 接管风扇。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The ladder daemon is stopping and the dynamic controller is starting. Controls are locked until one owns the fan."
+msgstr "阶梯守护进程正在停止，动态控制器正在启动。在唯一一方接管风扇前，控件保持锁定。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#~ msgid "The marker is the duty read back from the fan; the outline is the configured step curve."
+#~ msgstr "标记是风扇实际读回的档位，轮廓线是配置的阶梯曲线。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The mode change did not complete."
+msgstr "模式切换未完成。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The mode change never reached the hub."
+msgstr "模式切换请求没有送达中枢。"
 
 #: src/components/routes/settings/heartbeat.tsx
 msgid "The overall status is <0>ok</0> when all systems are up, <1>warn</1> when alerts are triggered, and <2>error</2> when any system is down."
@@ -2683,14 +3287,25 @@ msgstr "无法读取封装温度，因此没有写入任何占空比，且该读
 msgid "The package temperature could not be read."
 msgstr "无法读取封装温度。"
 
+#. placeholder {0}: fmtTemp(reach.floorC)
+#. placeholder {1}: reach.gapC === null ? UNKNOWN : `${reach.gapC} °C`
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "The physical floor at the current load is {0}. Full speed still leaves a shortfall of {1}; the target is reported as NOT held."
+msgstr "当前负载下的物理下限为 {0}。即使满速仍差 {1}，因此目标被报告为未达成。"
+
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The previous duty could not be restored: the fan is holding one you did not ask for."
 msgstr "无法恢复之前的占空比：风扇当前保持着一个你并未请求的占空比。"
 
-#: src/components/routes/system/plus-fan-tab.tsx
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The request never reached the server."
 msgstr "该请求根本没有到达服务器。"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
+msgstr "服务器已响应，但此面板无法读取结果。变更可能已经生效；再次写入前请先确认当前状态。"
 
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The server refused this for a reason this build does not know."
@@ -2701,9 +3316,10 @@ msgid "The server refused this without naming a reason, so nothing can be conclu
 msgstr "服务器未说明理由就拒绝了此次请求，因此无法对风扇的状态得出任何结论。"
 
 #: src/components/routes/system/plus-sheet.tsx
-msgid "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
-msgstr "固件自身发布的各个档位。功率是占空比按固定常数换算而来的。"
+#~ msgid "The steps the firmware itself publishes. Power is the duty scaled by a fixed constant."
+#~ msgstr "固件自身发布的各个档位。功率是占空比按固定常数换算而来的。"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "The write did not complete."
 msgstr "本次写入没有完成。"
@@ -2717,6 +3333,7 @@ msgid "Thermal guard holding"
 msgstr "温度防线持档"
 
 #: src/components/routes/system/plus-sheet.tsx
+#: src/components/routes/system/plus-sheet.tsx
 msgid "Thermal Zones"
 msgstr "温度区域"
 
@@ -2727,6 +3344,18 @@ msgstr "温度区域、逐核心频率、NVMe 健康状态、WiFi 与风扇"
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "This action cannot be undone. This will permanently delete all current records for {name} from the database."
 msgstr "此操作无法撤销。这将永久删除数据库中{name}的所有当前记录。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "This panel and the hub disagree about the request format, so nothing was sent to the fan. Update the hub or reload the page."
+msgstr "面板与中枢对请求格式的理解不一致，因此没有向风扇发送任何指令。请更新中枢或重新加载页面。"
+
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "This panel and the hub disagree about the request format. Update the hub or reload the page."
+msgstr "本面板与中枢的请求格式不一致。请更新中枢或重新加载页面。"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+#~ msgid "This temperature is below what the fan can reach at the current load; running at full power and reporting the shortfall instead of claiming it is held."
+#~ msgstr "该温度低于当前负载下风扇能达到的下限；已按满速运行并如实报告差额，不声称目标已达成。"
 
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
@@ -2753,6 +3382,10 @@ msgstr "发送到电子邮件"
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Token"
 msgstr "令牌"
+
+#: src/components/token-value.tsx
+msgid "Token hidden"
+msgstr "令牌已隐藏"
 
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/layout.tsx
@@ -2870,6 +3503,11 @@ msgstr "当状态在上线与掉线之间切换时触发"
 msgid "Triggers when usage of any disk exceeds a threshold"
 msgstr "当任何磁盘的使用率超过阈值时触发"
 
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Trim"
+msgstr "微调"
+
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
@@ -2877,6 +3515,7 @@ msgstr "当任何磁盘的使用率超过阈值时触发"
 msgid "Type"
 msgstr "类型"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
@@ -2899,6 +3538,7 @@ msgstr "单位偏好"
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Universal token"
 msgstr "通用令牌"
 
@@ -2918,6 +3558,7 @@ msgstr "无限制"
 msgid "Unsafe Shutdowns"
 msgstr "非正常关机次数"
 
+#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Unsaved changes"
 msgstr "未保存的更改"
@@ -2944,8 +3585,8 @@ msgstr "更新"
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/routes/system/info-bar.tsx
-#: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
@@ -3028,8 +3669,6 @@ msgstr "查看详情"
 #: src/components/routes/system/cpu-sheet.tsx
 #: src/components/routes/system/disk-io-sheet.tsx
 #: src/components/routes/system/network-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
-#: src/components/routes/system/plus-sheet.tsx
 msgid "View more"
 msgstr "查看更多"
 
@@ -3045,6 +3684,11 @@ msgstr "可见列"
 #: src/components/routes/system/chart-card.tsx
 msgid "Waiting for enough records to display"
 msgstr "正在收集足够的数据来显示"
+
+#: src/components/routes/system/fan-control-plane.tsx
+#: src/components/routes/system/fan-target-panel.tsx
+msgid "Waiting for the first live sample"
+msgstr "正在等待首个实时样本"
 
 #: src/components/routes/settings/general.tsx
 msgid "Want to help improve our translations? Check <0>Crowdin</0> for details."
@@ -3112,10 +3756,15 @@ msgstr "写入错误"
 msgid "Write this curve to the disk"
 msgstr "将此曲线写入磁盘"
 
+#: src/components/routes/system/fan-control-plane.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 #: src/components/routes/system/plus-fan-tab.tsx
 msgid "Write this duty to the firmware"
 msgstr "将此占空比写入固件"
+
+#: src/components/routes/system/plus-fan-tab.tsx
+msgid "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
+msgstr "已写入磁盘。曲线守护进程只在启动时读取此文件，需重启后生效。"
 
 #: src/components/routes/settings/layout.tsx
 msgid "YAML Config"
@@ -3126,6 +3775,7 @@ msgstr "YAML 配置"
 msgid "YAML Configuration"
 msgstr "YAML 配置"
 
+#: src/components/routes/system/fan-target-panel.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -3135,123 +3785,3 @@ msgstr "是"
 #: src/components/routes/settings/layout.tsx
 msgid "Your user settings have been updated."
 msgstr "您的用户设置已更新。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The server answered, but this panel could not read the result. The change may be in force; check the current state before writing again."
-msgstr "服务器已响应，但此面板无法读取结果。变更可能已经生效；再次写入前请先确认当前状态。"
-
-#: src/components/routes/system/plus-sheet.tsx
-msgid "{hidden} more in Extended metrics"
-msgstr "另有 {hidden} 项在扩展指标中"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Full-speed backstop fixed"
-msgstr "全速后备值已固定"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Edit curve"
-msgstr "编辑曲线"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees."
-msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Fan curve: {0} percent at idle, {1} percent up to {2} degrees, {3} percent from {4} degrees. Now {5} degrees, asking for {6} percent."
-msgstr "风扇曲线：怠速 {0}%，{2} 度以下 {1}%，{4} 度起 {3}%。当前 {5} 度，需要 {6}%。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Temperature unavailable, so no operating point is shown."
-msgstr "温度不可读，因此不显示工作点。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve is not driving the fan right now."
-msgstr "曲线当前未在驱动风扇。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C → emergency duty {1}%"
-msgstr "{0}°C → 紧急占空 {1}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C → {1}% · next {2}°C → {3}%"
-msgstr "{0}°C → {1}% · 下一个 {2}°C → {3}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}% → {1}% → {2}%"
-msgstr "{0}% → {1}% → {2}%"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Idle temperature"
-msgstr "怠速温度"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "One of the six duties the daemon can band on"
-msgstr "daemon 可以分档的六个占空比之一"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Written to disk. The curve daemon reads this file only at start, so restart it for the change to apply."
-msgstr "已写入磁盘。曲线守护进程只在启动时读取此文件，需重启后生效。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve daemon is running on the curve it read when it started. A curve written since then is not in force until it restarts."
-msgstr "曲线守护进程正在运行它启动时读取的曲线。此后写入的曲线在重启前不会生效。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Restart the curve daemon so it re-reads the curve"
-msgstr "重启曲线守护进程以重新读取曲线"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The curve on disk is re-read by the daemon."
-msgstr "磁盘上的曲线将被守护进程重新读取。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "No curve was on record, so every field is new."
-msgstr "没有记录的曲线，因此所有字段都是新的。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Backstop fixed"
-msgstr "后备值已固定"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Temperature edges"
-msgstr "温度边界"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Emergency latch"
-msgstr "紧急锁定"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Duties"
-msgstr "占空比"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "{0}°C latch · releases below {1}°C"
-msgstr "{0}°C 锁定 · 低于 {1}°C 释放"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "at {0}"
-msgstr "于 {0}"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "temperature unknown"
-msgstr "温度未知"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Discard unsaved changes?"
-msgstr "放弃未保存的更改？"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Closing the editor now throws away every field you changed. Nothing has been written to disk."
-msgstr "现在关闭编辑器会丢弃你改过的每一个字段。磁盘上还没有写入任何内容。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Every field is written, including the ones this form does not offer. The daemon reads the file once at start."
-msgstr "所有字段都会被写入，包括本表单没有提供的那些。daemon 只在启动时读取一次文件。"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "Keep editing"
-msgstr "继续编辑"
-
-#: src/components/routes/system/plus-fan-tab.tsx
-msgid "The daemon has no curve to follow. A duty can still be set by hand."
-msgstr "守护进程没有曲线可循。仍可手动设置占空比。"

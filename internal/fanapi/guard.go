@@ -114,6 +114,13 @@ type Deps struct {
 	SetLevel  func(int) error
 	GetLevel  func() (int, error)
 	PfandUp   func() bool
+	// TargetMode reports ("curve"|"target") the control plane this host has
+	// selected. PfandUp only recognises the pfand curve daemon by name; in
+	// target mode pfand-target owns the fan instead, so a guard that watched
+	// only PfandUp would conclude nobody is driving the fan and become a
+	// SECOND writer on the same device. Nil means "curve" (the legacy answer),
+	// which keeps every existing caller and test on the old behaviour.
+	TargetMode func() string
 	// ResolveDutySet reports the duties this machine can actually write
 	// (profile ∩ firmware). The emergency duty must be one of them: the thermal
 	// floor writes E through SetLevel, which refuses anything outside the set.
@@ -209,7 +216,9 @@ func (g *Guard) setLevelLocked(level int, req Request, now time.Time) (Result, e
 	// its dead zone, so a duty programmed under it is undone a tick later, before anyone
 	// could act on the panel's claim. Its fail-safe reads a device candidate list, so an
 	// unreadable one leaves a daemon that writes nothing: "up" is the conservative reading.
-	if g.d.PfandUp() {
+	// Target mode is included here: pfand-target is such a daemon but is invisible to
+	// PfandUp's /proc scan, and a manual duty under it would be a second writer.
+	if g.foreignController() {
 		return Result{}, fmt.Errorf("duty %d: %w", level, plus.ErrPfandActive)
 	}
 	temp, c, err := g.temperature()
@@ -244,11 +253,11 @@ func (g *Guard) setLevelLocked(level int, req Request, now time.Time) (Result, e
 	got, err := g.d.GetLevel()
 	if err != nil || got != level {
 		// A disagreeing read-back names neither of its two authors: a write that
-		// never landed, or a daemon that started inside this window and took the
-		// fan back. The entry gate ran before the window opened, so it cannot
-		// tell them apart. The undo is a write by hand, so it obeys that same
-		// gate -- and nothing broke, so the breaker is left alone.
-		if g.d.PfandUp() {
+		// never landed, or a controller that started inside this window and
+		// took the fan back. The entry gate ran before the window opened, so it
+		// cannot tell them apart. The undo is a write by hand, so it obeys that
+		// same gate -- and nothing broke, so the breaker is left alone.
+		if g.foreignController() {
 			return Result{}, fmt.Errorf("duty %d: %w", level, plus.ErrPfandActive)
 		}
 		g.fail(now)
@@ -453,6 +462,13 @@ func (g *Guard) Regress() (bool, error) {
 // holdEmergencyLocked puts the fan on the duty the curve itself commands here, and proves
 // it landed. Only runs at or past the edge, so a refusal leaves the previous duty standing.
 func (g *Guard) holdEmergencyLocked(now time.Time, duty int) error {
+	// Last line of defence against a second writer: floorTick and ArmThermalFloor
+	// stand down in target mode, but a regress callback already in the air when
+	// the mode switched can still reach here. pfand-target is invisible to the
+	// PfandUp /proc scan, so check the control-plane mode too.
+	if g.foreignController() {
+		return fmt.Errorf("duty %d: %w", duty, plus.ErrPfandActive)
+	}
 	if err := g.admit(now); err != nil {
 		return err
 	}
@@ -462,10 +478,11 @@ func (g *Guard) holdEmergencyLocked(now time.Time, duty int) error {
 	}
 	got, err := g.d.GetLevel()
 	if err != nil || got != duty {
-		// The daemon may have claimed the fan between the check above and this
-		// read-back. That is not a fault here: past the edge the curve hands out
-		// the same duty, so the daemon arriving is the outcome, not a lost write.
-		if g.d.PfandUp() {
+		// A disagreeing read-back names neither of its two authors: a write that
+		// never landed, or a controller that started inside this window and
+		// took the fan back. The entry gate ran before the window opened, so
+		// it cannot tell them apart.
+		if g.foreignController() {
 			return fmt.Errorf("duty %d: %w", duty, plus.ErrPfandActive)
 		}
 		g.fail(now)
@@ -483,10 +500,11 @@ func (g *Guard) regressLocked(now time.Time) (bool, string, int, error) {
 	if g.regressAt.IsZero() || now.Before(g.regressAt) {
 		return false, DeclineNone, 0, nil
 	}
-	// Two things can have changed while the duty was held. If the daemon is up it
-	// owns the fan and our write would be undone on its next tick, so the pending
-	// regress is dropped rather than fought over.
-	if g.d.PfandUp() {
+	// Two things can have changed while the duty was held. If another controller
+	// is up it owns the fan and our write would be undone on its next tick, so
+	// the pending regress is dropped rather than fought over. pfand-target is
+	// invisible to PfandUp, so foreignController is the gate here too.
+	if g.foreignController() {
 		g.clearRegressLocked()
 		return false, DeclineDaemon, 0, nil
 	}
@@ -586,6 +604,21 @@ func (g *Guard) Health(levelReadable, tempReadable bool) ReadingHealth {
 	}
 }
 
+// Snapshot reads the guard's view of the fan under ONE lock, so a single
+// response never mixes a floor flag from one instant with a regress deadline
+// or a breaker state from another. The caller supplies the two read results it
+// just took, exactly as with Health.
+func (g *Guard) Snapshot(levelReadable, tempReadable bool) (floorOn bool, regressAt time.Time, health ReadingHealth) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.floorOn, g.regressAt, ReadingHealth{
+		Failsafe:      g.floorHolding,
+		BreakerOpen:   g.brk.state == breakerOpen,
+		LevelReadable: levelReadable,
+		TempReadable:  tempReadable,
+	}
+}
+
 // ThermalFloorArmed reports whether the floor is currently standing in for a
 // curve daemon. Additive alongside PendingRegressAt so a panel can tell the two
 // apart: a regress deadline is a duty going home, an armed floor is a fan being
@@ -641,6 +674,20 @@ func (g *Guard) audit(op Op, req Request, level, got int, err error) {
 // write and a record with an empty actor is a record nobody can trace back.
 const thermalFloorActor = "thermal-floor"
 
+// foreignController reports whether a controller the guard must NOT stand in
+// for owns the fan. PfandUp names the pfand curve daemon; in target mode
+// pfand-target is the writer instead, and it is invisible to PfandUp's /proc
+// scan. A floor armed on that false "nobody is watching" reading would write
+// the emergency duty every 30s beside a live pfand-target loop -- the second
+// writer B-P0-1 exists to remove. Called with the lock held; all three seams
+// are pure reads, so that is safe.
+func (g *Guard) foreignController() bool {
+	if g.d.TargetMode != nil && g.d.TargetMode() == "target" {
+		return true
+	}
+	return g.d.PfandUp()
+}
+
 // ArmThermalFloor guarantees a thermal bottom line while no curve daemon is running.
 //
 // Manual mode stops pfand, and pfand is the only control loop in the process: nothing
@@ -659,6 +706,21 @@ const thermalFloorActor = "thermal-floor"
 func (g *Guard) ArmThermalFloor() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	// Target mode has its own controller (pfand-target), which PfandUp's /proc
+	// scan cannot see. Arming here would make the floor a SECOND writer on the
+	// device. Stand down instead, including a floor that a mode switch raced
+	// past while the guard was not looking.
+	//
+	// Deliberately ONLY the mode is checked here, not PfandUp: pfand's /proc
+	// scan errs toward "running" while a daemon is on its way out, so the
+	// /mode route arms immediately after a successful `systemctl stop`
+	// (before the process has fully disappeared). Rejecting an arm on that
+	// transient would leave the fan watched by nobody. floorTick re-checks
+	// PfandUp on every 30s tick, where the transient has long since settled.
+	if g.d.TargetMode != nil && g.d.TargetMode() == "target" {
+		g.disarmFloorLocked()
+		return
+	}
 	if g.floorOn {
 		return
 	}
@@ -707,9 +769,11 @@ func (g *Guard) floorTick() {
 	}
 	now := g.d.Now()
 
-	// The floor stands in for a daemon that was asked to stop. If the daemon is running
-	// it is the control loop again, and the floor writes to a fan somebody else owns.
-	if g.d.PfandUp() {
+	// The floor stands in for a daemon that was asked to stop. If another
+	// controller is running it owns the fan, and the floor writing to it would
+	// be two writers on one device. TargetMode is checked first because
+	// pfand-target is invisible to the PfandUp /proc scan.
+	if g.foreignController() {
 		g.disarmFloorLocked()
 		return
 	}
